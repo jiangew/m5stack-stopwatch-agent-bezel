@@ -139,7 +139,7 @@ final class WorkspaceCycleController: WorkspaceCycling {
             self.setMode(.waiting(profile, state: "error"))
             self.log("桌面尚未就绪；就绪后自动恢复，也可轻触中心重试")
         }
-        // Reuse the exact running bundle (including legacy SUPER), and never
+        // Reuse the exact running bundle of the selected profile, and never
         // request a second instance. A real foreground identity is still required.
         workspace.launchAndActivate(bundleIdentifier: identity?.bundleIdentifier ?? profile.bundleIdentifier) { [weak self] accepted in
             self?.completeRequest(request, accepted: accepted)

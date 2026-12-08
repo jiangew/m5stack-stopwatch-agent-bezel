@@ -33,11 +33,11 @@ private final class CycleScheduler: WorkspaceModeScheduling {
 
 @MainActor
 final class WorkspaceCycleControllerTests: XCTestCase {
-    func testSelectableCycleOmitsHermesAndReturnsHomeAfterSuper() {
+    func testSelectableCycleOmitsHermesAndReturnsHomeAfterOpencode() {
         let ws=WorkspaceStub(), observer=CycleObserver(), scheduler=CycleScheduler()
         let controller=WorkspaceCycleController(workspace:ws,observer:observer,scheduler:scheduler,log:{_ in})
         controller.start()
-        for expected: StopwatchWorkspaceMode in [.codexIdle,.deepseekIdle,.superIdle,.home,.codexIdle] {
+        for expected: StopwatchWorkspaceMode in [.codexIdle,.deepseekIdle,.opencodeIdle,.home,.codexIdle] {
             controller.cycle()
             XCTAssertEqual(controller.displayMode,expected)
         }
@@ -53,7 +53,7 @@ final class WorkspaceCycleControllerTests: XCTestCase {
     }
 
     func testClosedDedicatedAgentWindowImmediatelyBlocksNavigationAndNextPollShowsOpen() {
-        for profile in [WorkspaceAppProfile.deepseek, .super] {
+        for profile in [WorkspaceAppProfile.deepseek, .opencode] {
             let (ws, _, scheduler, controller) = fixture()
             let target = ApplicationIdentity(processIdentifier: 92, bundleIdentifier: profile.bundleIdentifier)
             ws.runningByBundleID[target.bundleIdentifier] = target; ws.frontmost = target
@@ -71,7 +71,7 @@ final class WorkspaceCycleControllerTests: XCTestCase {
     }
 
     func testDedicatedAgentUnknownWindowStateNeverEnablesNavigation() {
-        for profile in [WorkspaceAppProfile.deepseek, .super] {
+        for profile in [WorkspaceAppProfile.deepseek, .opencode] {
             let (ws, _, scheduler, controller) = fixture()
             ws.frontmost = ApplicationIdentity(processIdentifier: 93, bundleIdentifier: profile.bundleIdentifier)
             ws.presence = .unknown
@@ -94,11 +94,11 @@ final class WorkspaceCycleControllerTests: XCTestCase {
         XCTAssertTrue(ws.launchRequests.isEmpty)
     }
 
-    func testCurrentSuperEngineeringBundleActivatesFromCodex() {
+    func testOpenCodeBundleActivatesFromCodex() {
         let ws = WorkspaceStub(), observer = CycleObserver(), scheduler = CycleScheduler()
         let current = ApplicationIdentity(
             processIdentifier: 2,
-            bundleIdentifier: "engineering.super.app"
+            bundleIdentifier: "ai.opencode.desktop"
         )
         ws.runningByBundleID[current.bundleIdentifier] = current
         ws.activatable.insert(current)
@@ -114,7 +114,7 @@ final class WorkspaceCycleControllerTests: XCTestCase {
         )
         controller.start()
         controller.resetToForeground()
-        while controller.selectedProfile != .super { controller.cycle() }
+        while controller.selectedProfile != .opencode { controller.cycle() }
         XCTAssertTrue(ws.launchRequests.isEmpty)
         XCTAssertTrue(ws.activations.isEmpty)
         controller.openSelectedWorkspace()
@@ -123,78 +123,26 @@ final class WorkspaceCycleControllerTests: XCTestCase {
         XCTAssertTrue(ws.activations.isEmpty)
         ws.frontmost = current
         observer.change(current.bundleIdentifier)
-        XCTAssertEqual(controller.displayMode, .super)
-        XCTAssertEqual(controller.selectedProfile, .super)
+        XCTAssertEqual(controller.displayMode, .opencode)
+        XCTAssertEqual(controller.selectedProfile, .opencode)
     }
 
-    func testLegacySuperEngineeringBundleRemainsActivatableFromCodex() {
-        let ws = WorkspaceStub(), observer = CycleObserver(), scheduler = CycleScheduler()
-        let legacy = ApplicationIdentity(
-            processIdentifier: 2,
-            bundleIdentifier: "com.zarifpour.superconductor"
-        )
-        ws.runningByBundleID[legacy.bundleIdentifier] = legacy
-        ws.activatable.insert(legacy)
-        ws.frontmost = ApplicationIdentity(
-            processIdentifier: 1,
-            bundleIdentifier: "com.openai.codex"
-        )
-        let controller = WorkspaceCycleController(
-            workspace: ws,
-            observer: observer,
-            scheduler: scheduler,
-            log: { _ in }
-        )
-        controller.start()
-        controller.resetToForeground()
-        while controller.selectedProfile != .super { controller.cycle() }
-        XCTAssertTrue(ws.launchRequests.isEmpty)
-        XCTAssertTrue(ws.activations.isEmpty)
-        controller.openSelectedWorkspace()
-
-        XCTAssertEqual(ws.launchRequests, [legacy.bundleIdentifier])
-        XCTAssertTrue(ws.activations.isEmpty)
-        ws.frontmost = legacy
-        observer.change(legacy.bundleIdentifier)
-        XCTAssertEqual(controller.displayMode, .super)
-        XCTAssertEqual(controller.selectedProfile, .super)
-    }
-
-    func testCurrentSuperEngineeringTakesPriorityWhenBothVersionsRun() {
-        let ws = WorkspaceStub(), observer = CycleObserver(), scheduler = CycleScheduler()
-        let current = ApplicationIdentity(processIdentifier: 2, bundleIdentifier: "engineering.super.app")
-        let legacy = ApplicationIdentity(processIdentifier: 3, bundleIdentifier: "com.zarifpour.superconductor")
-        ws.runningByBundleID[current.bundleIdentifier] = current
-        ws.runningByBundleID[legacy.bundleIdentifier] = legacy
-        ws.activatable.formUnion([current, legacy])
-        ws.frontmost = ApplicationIdentity(processIdentifier: 1, bundleIdentifier: "com.openai.codex")
-        let controller = WorkspaceCycleController(workspace: ws, observer: observer, scheduler: scheduler, log: { _ in })
-        controller.start()
-        controller.resetToForeground()
-        while controller.selectedProfile != .super { controller.cycle() }
-        XCTAssertTrue(ws.launchRequests.isEmpty)
-        XCTAssertTrue(ws.activations.isEmpty)
-        controller.openSelectedWorkspace()
-
-        XCTAssertEqual(ws.launchRequests, [current.bundleIdentifier])
-    }
-
-    func testMissingSuperEngineeringLaunchesCurrentBundleID() {
+    func testMissingOpenCodeLaunchesItsBundleID() {
         let ws = WorkspaceStub(), observer = CycleObserver(), scheduler = CycleScheduler()
         ws.frontmost = ApplicationIdentity(processIdentifier: 1, bundleIdentifier: "com.openai.codex")
         let controller = WorkspaceCycleController(workspace: ws, observer: observer, scheduler: scheduler, log: { _ in })
         controller.start()
         controller.resetToForeground()
-        while controller.selectedProfile != .super { controller.cycle() }
+        while controller.selectedProfile != .opencode { controller.cycle() }
         XCTAssertTrue(ws.launchRequests.isEmpty)
         XCTAssertTrue(ws.activations.isEmpty)
         controller.openSelectedWorkspace()
 
-        XCTAssertEqual(ws.launchRequests, ["engineering.super.app"])
-        let launched = ApplicationIdentity(processIdentifier: 2, bundleIdentifier: "engineering.super.app")
+        XCTAssertEqual(ws.launchRequests, ["ai.opencode.desktop"])
+        let launched = ApplicationIdentity(processIdentifier: 2, bundleIdentifier: "ai.opencode.desktop")
         ws.frontmost = launched
         observer.change(launched.bundleIdentifier)
-        XCTAssertEqual(controller.displayMode, .super)
+        XCTAssertEqual(controller.displayMode, .opencode)
     }
 
     func testCenterRestoresEveryWindowlessRunningAgentBeforeEnablingNavigation() {
@@ -428,23 +376,6 @@ final class WorkspaceCycleControllerTests: XCTestCase {
         XCTAssertEqual(controller.displayMode, .codexOpening)
     }
 
-    func testLegacySuperActivatesAndReopensExactRunningBundle() {
-        let (ws, observer, scheduler, controller) = fixture()
-        let target = ApplicationIdentity(processIdentifier: 8, bundleIdentifier: "com.zarifpour.superconductor")
-        ws.runningByBundleID[target.bundleIdentifier] = target
-        ws.activatable.insert(target)
-        controller.cycle(); controller.cycle(); controller.cycle()
-        controller.openSelectedWorkspace()
-        XCTAssertEqual(ws.launchRequests, [target.bundleIdentifier])
-        scheduler.tasks[0].fire()
-        ws.presence = .none
-        controller.openSelectedWorkspace()
-        XCTAssertEqual(ws.launchRequests, [target.bundleIdentifier, target.bundleIdentifier])
-        ws.presence = .available
-        ws.frontmost = target; observer.change(target.bundleIdentifier)
-        XCTAssertEqual(controller.displayMode, .super)
-    }
-
 
 
     func testLegacyHermesActionCannotLaunchOtherSelections() {
@@ -477,62 +408,62 @@ final class WorkspaceCycleControllerTests: XCTestCase {
         XCTAssertEqual(controller.displayMode, .home)
     }
 
-    func testSuperWithNormalWindowPreservesSelectionOnForegroundLoss() {
+    func testOpencodeWithNormalWindowPreservesSelectionOnForegroundLoss() {
         let (ws, observer, scheduler, controller) = fixture()
-        let target = ApplicationIdentity(processIdentifier: 49, bundleIdentifier: WorkspaceAppProfile.super.bundleIdentifier)
+        let target = ApplicationIdentity(processIdentifier: 49, bundleIdentifier: WorkspaceAppProfile.opencode.bundleIdentifier)
         ws.runningByBundleID[target.bundleIdentifier] = target; ws.activatable.insert(target); ws.frontmost = target
         controller.cycle(); controller.cycle(); controller.cycle()
-        XCTAssertEqual(controller.displayMode, .super)
+        XCTAssertEqual(controller.displayMode, .opencode)
         let monitor = scheduler.monitors.last!
         ws.frontmost = ApplicationIdentity(processIdentifier: 50, bundleIdentifier: WorkspaceAppProfile.deepseek.bundleIdentifier)
         observer.change(ws.frontmost?.bundleIdentifier)
-        XCTAssertEqual(controller.displayMode, .superIdle)
+        XCTAssertEqual(controller.displayMode, .opencodeIdle)
         XCTAssertFalse(monitor.cancelled)
         XCTAssertTrue(ws.launchRequests.isEmpty)
     }
 
-    func testSuperClosedWindowSelectsIdleAndReopensOnlyOnCenter() {
-        for bundle in WorkspaceAppProfile.super.acceptedBundleIdentifiers {
+    func testOpencodeClosedWindowSelectsIdleAndReopensOnlyOnCenter() {
+        for bundle in WorkspaceAppProfile.opencode.acceptedBundleIdentifiers {
             let (ws, observer, scheduler, controller) = fixture()
             let target = ApplicationIdentity(processIdentifier: 41, bundleIdentifier: bundle)
             ws.runningByBundleID[bundle] = target; ws.activatable.insert(target); ws.presence = .none
             controller.cycle(); controller.cycle(); controller.cycle()
-            XCTAssertEqual(controller.displayMode, .superIdle)
+            XCTAssertEqual(controller.displayMode, .opencodeIdle)
             XCTAssertTrue(ws.activations.isEmpty); XCTAssertTrue(ws.launchRequests.isEmpty)
             controller.openSelectedWorkspace(); controller.openSelectedWorkspace()
-            XCTAssertEqual(ws.launchRequests, [bundle]); XCTAssertEqual(controller.displayMode, .superOpening)
+            XCTAssertEqual(ws.launchRequests, [bundle]); XCTAssertEqual(controller.displayMode, .opencodeOpening)
             ws.frontmost = target; observer.change(bundle); ws.launchCompletion?(true)
-            XCTAssertEqual(controller.displayMode, .superOpening)
+            XCTAssertEqual(controller.displayMode, .opencodeOpening)
             ws.presence = .available; scheduler.monitors.last?.fire()
-            XCTAssertEqual(controller.displayMode, .super)
+            XCTAssertEqual(controller.displayMode, .opencode)
             controller.openSelectedWorkspace(); XCTAssertEqual(ws.launchRequests.count, 1)
         }
     }
 
-    func testSuperActiveCloseWritesIdleEvenWhenAnotherAppBecameForeground() {
+    func testOpencodeActiveCloseWritesIdleEvenWhenAnotherAppBecameForeground() {
         let (ws, observer, scheduler, controller) = fixture()
-        let target = ApplicationIdentity(processIdentifier: 42, bundleIdentifier: WorkspaceAppProfile.super.bundleIdentifier)
+        let target = ApplicationIdentity(processIdentifier: 42, bundleIdentifier: WorkspaceAppProfile.opencode.bundleIdentifier)
         ws.runningByBundleID[target.bundleIdentifier] = target; ws.activatable.insert(target); ws.frontmost = target
         controller.cycle(); controller.cycle(); controller.cycle()
-        XCTAssertEqual(controller.displayMode, .super)
+        XCTAssertEqual(controller.displayMode, .opencode)
         var modes: [StopwatchWorkspaceMode] = []; controller.modeDidChange = { modes.append($0) }
         ws.presence = .none
         ws.frontmost = ApplicationIdentity(processIdentifier: 3, bundleIdentifier: "com.apple.finder")
         observer.change(ws.frontmost?.bundleIdentifier)
-        XCTAssertEqual(controller.displayMode, .superIdle); XCTAssertEqual(modes, [.superIdle])
-        scheduler.monitors.last?.fire(); XCTAssertEqual(modes, [.superIdle])
+        XCTAssertEqual(controller.displayMode, .opencodeIdle); XCTAssertEqual(modes, [.opencodeIdle])
+        scheduler.monitors.last?.fire(); XCTAssertEqual(modes, [.opencodeIdle])
         XCTAssertTrue(ws.launchRequests.isEmpty)
         controller.openSelectedWorkspace(); XCTAssertEqual(ws.launchRequests.count, 1)
     }
 
-    func testSuperUnknownWindowBlocksNavigationUntilExplicitOpenIsReady() {
+    func testOpencodeUnknownWindowBlocksNavigationUntilExplicitOpenIsReady() {
         let (ws, observer, scheduler, controller) = fixture()
-        let target = ApplicationIdentity(processIdentifier: 43, bundleIdentifier: WorkspaceAppProfile.super.bundleIdentifier)
+        let target = ApplicationIdentity(processIdentifier: 43, bundleIdentifier: WorkspaceAppProfile.opencode.bundleIdentifier)
         ws.runningByBundleID[target.bundleIdentifier] = target; ws.activatable.insert(target); ws.frontmost = target
         controller.cycle(); controller.cycle(); controller.cycle()
-        XCTAssertEqual(controller.displayMode, .super)
+        XCTAssertEqual(controller.displayMode, .opencode)
         ws.presence = .unknown; scheduler.monitors.last?.fire()
-        XCTAssertEqual(controller.displayMode, .superIdle)
+        XCTAssertEqual(controller.displayMode, .opencodeIdle)
         XCTAssertFalse(controller.allowsNavigation)
         ws.frontmost = ApplicationIdentity(processIdentifier: 5, bundleIdentifier: "com.apple.finder")
         observer.change(ws.frontmost?.bundleIdentifier)
@@ -541,14 +472,14 @@ final class WorkspaceCycleControllerTests: XCTestCase {
         XCTAssertEqual(ws.launchRequests, [target.bundleIdentifier])
         ws.frontmost = target; ws.presence = .available
         scheduler.monitors.last?.fire()
-        XCTAssertEqual(controller.displayMode, .super)
+        XCTAssertEqual(controller.displayMode, .opencode)
         controller.openSelectedWorkspace()
         XCTAssertEqual(ws.launchRequests.count, 1)
     }
 
-    func testSuperMonitoringStopsAndStaleTimerCannotChangeNewSelection() {
+    func testOpencodeMonitoringStopsAndStaleTimerCannotChangeNewSelection() {
         let (ws, _, scheduler, controller) = fixture()
-        let target = ApplicationIdentity(processIdentifier: 44, bundleIdentifier: WorkspaceAppProfile.super.bundleIdentifier)
+        let target = ApplicationIdentity(processIdentifier: 44, bundleIdentifier: WorkspaceAppProfile.opencode.bundleIdentifier)
         ws.runningByBundleID[target.bundleIdentifier] = target; ws.activatable.insert(target); ws.frontmost = target
         controller.cycle(); controller.cycle(); controller.cycle()
         let old = scheduler.monitors.last!
@@ -560,31 +491,31 @@ final class WorkspaceCycleControllerTests: XCTestCase {
         XCTAssertTrue(current.cancelled); XCTAssertEqual(controller.displayMode, .home)
     }
 
-    func testSuperReopenRejectsReusedPIDAndForegroundWithoutReadyWindow() {
+    func testOpencodeReopenRejectsReusedPIDAndForegroundWithoutReadyWindow() {
         let (ws, observer, scheduler, controller) = fixture()
-        let target = ApplicationIdentity(processIdentifier: 46, bundleIdentifier: WorkspaceAppProfile.super.bundleIdentifier, launchDate: Date(timeIntervalSince1970: 1))
+        let target = ApplicationIdentity(processIdentifier: 46, bundleIdentifier: WorkspaceAppProfile.opencode.bundleIdentifier, launchDate: Date(timeIntervalSince1970: 1))
         ws.runningByBundleID[target.bundleIdentifier] = target; ws.presence = .none
         controller.cycle(); controller.cycle(); controller.cycle(); controller.openSelectedWorkspace()
         ws.presence = .available
         ws.frontmost = ApplicationIdentity(processIdentifier: 46, bundleIdentifier: target.bundleIdentifier, launchDate: Date(timeIntervalSince1970: 2))
         observer.change(target.bundleIdentifier); scheduler.monitors.last?.fire()
-        XCTAssertEqual(controller.displayMode, .superOpening)
+        XCTAssertEqual(controller.displayMode, .opencodeOpening)
         ws.frontmost = target; ws.presence = .unknown
-        observer.change(target.bundleIdentifier); XCTAssertEqual(controller.displayMode, .superOpening)
+        observer.change(target.bundleIdentifier); XCTAssertEqual(controller.displayMode, .opencodeOpening)
         ws.presence = .available; scheduler.monitors.last?.fire()
-        XCTAssertEqual(controller.displayMode, .super)
+        XCTAssertEqual(controller.displayMode, .opencode)
     }
 
-    func testSuperUnknownAtSelectionTimesOutAndRetriesOnlyOnCenter() {
+    func testOpencodeUnknownAtSelectionTimesOutAndRetriesOnlyOnCenter() {
         let (ws, _, scheduler, controller) = fixture()
-        let target = ApplicationIdentity(processIdentifier: 45, bundleIdentifier: WorkspaceAppProfile.super.bundleIdentifier)
+        let target = ApplicationIdentity(processIdentifier: 45, bundleIdentifier: WorkspaceAppProfile.opencode.bundleIdentifier)
         ws.runningByBundleID[target.bundleIdentifier] = target; ws.activatable.insert(target); ws.frontmost = target; ws.presence = .unknown
         controller.cycle(); controller.cycle(); controller.cycle()
-        XCTAssertEqual(controller.displayMode, .superIdle)
+        XCTAssertEqual(controller.displayMode, .opencodeIdle)
         XCTAssertTrue(scheduler.tasks.isEmpty)
         controller.openSelectedWorkspace()
-        XCTAssertEqual(controller.displayMode, .superOpening)
-        scheduler.tasks.last?.fire(); XCTAssertEqual(controller.displayMode, .superError)
+        XCTAssertEqual(controller.displayMode, .opencodeOpening)
+        scheduler.tasks.last?.fire(); XCTAssertEqual(controller.displayMode, .opencodeError)
         for _ in 0..<4 { controller.openSelectedWorkspace(); scheduler.tasks.last?.fire() }
         XCTAssertEqual(ws.launchRequests.count, 5)
         XCTAssertFalse(controller.allowsNavigation)

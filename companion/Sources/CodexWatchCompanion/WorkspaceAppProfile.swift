@@ -1,19 +1,19 @@
 import Foundation
 
 enum WorkspaceAppProfile: CaseIterable {
-    case codex, deepseek, `super`, hermes
+    case codex, deepseek, `opencode`, hermes
 
     // Notification/profile compatibility still includes Hermes; the watch's
     // independently selectable desktops are deliberately narrower.
-    static let selectableDesktops: [Self] = [.codex, .deepseek, .super]
+    static let selectableDesktops: [Self] = [.codex, .deepseek, .opencode]
 
     /// The bundle identifier used to launch a missing application.
-    /// SUPER moved from its legacy identifier in the 2026-09 release.
+    /// OpenCode Desktop; it has no legacy bundle identifier.
     var bundleIdentifier: String {
         switch self {
         case .codex: return "com.openai.codex"
         case .deepseek: return "com.deepseek.dsh"
-        case .super: return "engineering.super.app"
+        case .opencode: return "ai.opencode.desktop"
         case .hermes: return "com.nousresearch.hermes"
         }
     }
@@ -24,8 +24,8 @@ enum WorkspaceAppProfile: CaseIterable {
             return ["com.openai.codex"]
         case .deepseek:
             return ["com.deepseek.dsh"]
-        case .super:
-            return ["engineering.super.app", "com.zarifpour.superconductor"]
+        case .opencode:
+            return ["ai.opencode.desktop"]
         case .hermes:
             return ["com.nousresearch.hermes"]
         }
@@ -44,8 +44,8 @@ enum WorkspaceAppProfile: CaseIterable {
     var next: Self {
         switch self {
         case .codex: return .deepseek
-        case .deepseek: return .super
-        case .super: return .hermes
+        case .deepseek: return .opencode
+        case .opencode: return .hermes
         case .hermes: return .codex
         }
     }
@@ -55,9 +55,9 @@ enum WorkspaceAppProfile: CaseIterable {
         case (.deepseek, .up): return .previousDeepseekThread
         case (.deepseek, .down): return .nextDeepseekThread
         case (.deepseek, .right): return .toggleDeepseekView
-        case (.super, .up): return .previousProject
-        case (.super, .down): return .nextProject
-        case (.super, .right): return .nextTab
+        case (.opencode, .up): return .previousOpencodeSession
+        case (.opencode, .down): return .nextOpencodeSession
+        case (.opencode, .right): return .toggleOpencodeSidePanel
         case (.hermes, .up): return .previousHermesTab
         case (.hermes, .down): return .nextHermesTab
         case (.hermes, .right): return .confirmHermesSelection
@@ -67,13 +67,13 @@ enum WorkspaceAppProfile: CaseIterable {
 }
 
 enum WorkspaceNavigationCommand: Equatable {
-    case previousProject, nextProject, nextTab
+    case previousOpencodeSession, nextOpencodeSession, toggleOpencodeSidePanel
     case previousDeepseekThread, nextDeepseekThread, toggleDeepseekView
     case previousHermesTab, nextHermesTab, confirmHermesSelection
 
     var profile: WorkspaceAppProfile {
         switch self {
-        case .previousProject, .nextProject, .nextTab: return .super
+        case .previousOpencodeSession, .nextOpencodeSession, .toggleOpencodeSidePanel: return .opencode
         case .previousDeepseekThread, .nextDeepseekThread, .toggleDeepseekView: return .deepseek
         case .previousHermesTab, .nextHermesTab, .confirmHermesSelection: return .hermes
         }

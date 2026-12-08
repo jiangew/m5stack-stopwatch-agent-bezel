@@ -89,7 +89,7 @@ final class WorkspaceCommandRouterTests: XCTestCase {
             let f = makeFixture(frontmost: deepseek, trusted: trusted)
             for event: CompanionShortcutEvent in [
                 .left, .up, .down, .right, .openHermes,
-                .navigation(.super, .left), .navigation(.hermes, .down), .navigation(.home, .left)
+                .navigation(.opencode, .left), .navigation(.hermes, .down), .navigation(.home, .left)
             ] { f.router.handle(event) }
             XCTAssertEqual(f.toggler.toggleCount, 0)
             XCTAssertEqual(f.toggler.openCount, 0)
@@ -99,7 +99,7 @@ final class WorkspaceCommandRouterTests: XCTestCase {
             f.router.handle(.navigation(.deepseek, .left))
             XCTAssertEqual(f.toggler.toggleCount, 1)
             XCTAssertEqual(f.emitter.cancellations, 1)
-            f.toggler.selectedProfile = .super
+            f.toggler.selectedProfile = .opencode
             f.router.handle(.navigation(.deepseek, .left))
             XCTAssertEqual(f.toggler.toggleCount, 1)
         }
@@ -133,13 +133,13 @@ final class WorkspaceCommandRouterTests: XCTestCase {
             waiting.router.handle(.navigation(.deepseek, direction))
             XCTAssertTrue(waiting.emitter.calls.isEmpty)
             XCTAssertEqual(waiting.emitter.cancellations, 1)
-            for profile: WorkspaceAppProfile? in [nil, .codex, .super, .hermes] {
+            for profile: WorkspaceAppProfile? in [nil, .codex, .opencode, .hermes] {
                 let stale = makeFixture(frontmost: target, trusted: true)
                 stale.toggler.selectedProfile = profile
                 stale.router.handle(.navigation(.deepseek, direction))
                 XCTAssertTrue(stale.emitter.calls.isEmpty)
             }
-            for bundle in ["com.openai.codex", "com.deepseek.dsh.helper", "COM.DEEPSEEK.DSH", "engineering.super.app", "com.nousresearch.hermes"] {
+            for bundle in ["com.openai.codex", "com.deepseek.dsh.helper", "COM.DEEPSEEK.DSH", "ai.opencode.desktop", "com.nousresearch.hermes"] {
                 let wrong = makeFixture(frontmost: ApplicationIdentity(processIdentifier: 404, bundleIdentifier: bundle), trusted: true)
                 wrong.toggler.selectedProfile = .deepseek
                 wrong.router.handle(.navigation(.deepseek, direction))
@@ -150,9 +150,9 @@ final class WorkspaceCommandRouterTests: XCTestCase {
     }
 
     func testHomeBlocksNativeAndAppDirectionsButAllowsLeftAndControlResync() {
-        let f=makeFixture(frontmost:ApplicationIdentity(processIdentifier:1,bundleIdentifier:"com.zarifpour.superconductor"),trusted:false)
+        let f=makeFixture(frontmost:ApplicationIdentity(processIdentifier:1,bundleIdentifier:"ai.opencode.desktop"),trusted:false)
         f.toggler.selectedProfile=nil
-        for event:CompanionShortcutEvent in [.left,.up,.down,.right,.navigation(.super,.right),.navigation(.hermes,.down)] {
+        for event:CompanionShortcutEvent in [.left,.up,.down,.right,.navigation(.opencode,.right),.navigation(.hermes,.down)] {
             f.router.handle(event)
         }
         XCTAssertEqual(f.toggler.toggleCount,0)
@@ -165,12 +165,12 @@ final class WorkspaceCommandRouterTests: XCTestCase {
     }
     func testAcceptedCycleAndDeniedNavigationCancelOwnedKeys() {
         let f = makeFixture(frontmost: superApp, trusted: true)
-        f.toggler.selectedProfile = .super
-        f.router.handle(.navigation(.super,.left))
+        f.toggler.selectedProfile = .opencode
+        f.router.handle(.navigation(.opencode,.left))
         XCTAssertEqual(f.emitter.cancellations,1)
         let denied = makeFixture(frontmost: superApp, trusted:false)
-        denied.toggler.selectedProfile = .super
-        denied.router.handle(.navigation(.super,.up))
+        denied.toggler.selectedProfile = .opencode
+        denied.router.handle(.navigation(.opencode,.up))
         XCTAssertEqual(denied.emitter.cancellations,1)
     }
     func testStaleSourceAndMismatchedForegroundAreIgnoredIncludingNativeLeft() {
@@ -182,7 +182,7 @@ final class WorkspaceCommandRouterTests: XCTestCase {
         XCTAssertTrue(fixture.emitter.calls.isEmpty)
         fixture.toggler.selectedProfile = .hermes
         fixture.router.handle(.navigation(.hermes, .up))
-        fixture.router.handle(.navigation(.super, .down))
+        fixture.router.handle(.navigation(.opencode, .down))
         XCTAssertTrue(fixture.emitter.calls.isEmpty)
         XCTAssertTrue(fixture.logs.messages.isEmpty)
     }
@@ -191,7 +191,7 @@ final class WorkspaceCommandRouterTests: XCTestCase {
         fixture.router.handle(.up); fixture.router.handle(.down); fixture.router.handle(.right)
         XCTAssertTrue(fixture.emitter.calls.isEmpty)
     }
-    func testWaitingSelectionSuppressesUnderlyingSuperAndRoutesCenterWithoutAX() {
+    func testWaitingSelectionSuppressesUnderlyingOpencodeAndRoutesCenterWithoutAX() {
         let fixture = makeFixture(frontmost: superApp, trusted: false)
         fixture.toggler.allowsNavigation = false
         fixture.toggler.selectedProfile = .hermes
@@ -207,7 +207,7 @@ final class WorkspaceCommandRouterTests: XCTestCase {
     private let chatGPT = ApplicationIdentity(processIdentifier: 101, bundleIdentifier: "com.openai.chat")
     private let superApp = ApplicationIdentity(
         processIdentifier: 202,
-        bundleIdentifier: "com.zarifpour.superconductor"
+        bundleIdentifier: "ai.opencode.desktop"
     )
 
     func testHermesNavigationUsesOnlyExactForegroundTarget() {
@@ -233,7 +233,7 @@ final class WorkspaceCommandRouterTests: XCTestCase {
         XCTAssertTrue(fixture.logs.messages.isEmpty)
     }
 
-    func testNavigationIsSilentOutsideForegroundSuperEngineering() {
+    func testNavigationIsSilentOutsideForegroundOpenCode() {
         let fixture = makeFixture(frontmost: chatGPT, trusted: true)
 
         fixture.router.handle(.down)
@@ -246,14 +246,14 @@ final class WorkspaceCommandRouterTests: XCTestCase {
     func testNavigationUsesExactForegroundIdentityForEveryCommand() {
         let fixture = makeFixture(frontmost: superApp, trusted: true)
 
-        fixture.router.handle(.navigation(.super, .up))
-        fixture.router.handle(.navigation(.super, .down))
-        fixture.router.handle(.navigation(.super, .right))
+        fixture.router.handle(.navigation(.opencode, .up))
+        fixture.router.handle(.navigation(.opencode, .down))
+        fixture.router.handle(.navigation(.opencode, .right))
 
         XCTAssertEqual(fixture.emitter.calls, [
-            .init(command: .previousProject, identity: superApp),
-            .init(command: .nextProject, identity: superApp),
-            .init(command: .nextTab, identity: superApp),
+            .init(command: .previousOpencodeSession, identity: superApp),
+            .init(command: .nextOpencodeSession, identity: superApp),
+            .init(command: .toggleOpencodeSidePanel, identity: superApp),
         ])
         XCTAssertEqual(fixture.toggler.toggleCount, 0)
     }
@@ -261,9 +261,9 @@ final class WorkspaceCommandRouterTests: XCTestCase {
     func testAccessibilityWarningOccursOnceAndLeftStillWorks() {
         let fixture = makeFixture(frontmost: superApp, trusted: false)
 
-        fixture.router.handle(.navigation(.super, .up))
-        fixture.router.handle(.navigation(.super, .down))
-        fixture.router.handle(.navigation(.super, .left))
+        fixture.router.handle(.navigation(.opencode, .up))
+        fixture.router.handle(.navigation(.opencode, .down))
+        fixture.router.handle(.navigation(.opencode, .left))
 
         XCTAssertTrue(fixture.emitter.calls.isEmpty)
         XCTAssertEqual(fixture.toggler.toggleCount, 1)
@@ -274,9 +274,9 @@ final class WorkspaceCommandRouterTests: XCTestCase {
         let fixture = makeFixture(frontmost: superApp, trusted: true)
         fixture.emitter.result = false
 
-        fixture.router.handle(.navigation(.super, .right))
+        fixture.router.handle(.navigation(.opencode, .right))
 
-        XCTAssertEqual(fixture.emitter.calls, [.init(command: .nextTab, identity: superApp)])
+        XCTAssertEqual(fixture.emitter.calls, [.init(command: .toggleOpencodeSidePanel, identity: superApp)])
         XCTAssertEqual(fixture.toggler.toggleCount, 0)
         XCTAssertEqual(fixture.logs.messages, ["工作区导航按键发送失败"])
     }

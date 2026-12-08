@@ -98,7 +98,7 @@ final class SystemWorkspaceModeScheduler: WorkspaceModeScheduling {
 
 @MainActor
 final class WorkspaceModeCoordinator {
-    static let targetBundleIdentifier = "engineering.super.app"
+    static let targetBundleIdentifier = "ai.opencode.desktop"
     static let heartbeatInterval: TimeInterval = 5
     static let failureLogInterval: TimeInterval = 60
 
@@ -191,7 +191,7 @@ final class WorkspaceModeCoordinator {
     private func mode(for bundleIdentifier: String?) -> StopwatchWorkspaceMode {
         switch WorkspaceAppProfile(bundleIdentifier: bundleIdentifier) {
         case .deepseek: return .deepseek
-        case .super: return .super
+        case .opencode: return .opencode
         case .hermes: return .hermes
         default: return .codex
         }

@@ -90,14 +90,14 @@ private func checkActivation(_ bundleIdentifier: String) {
     let controller = WorkspaceCycleController(workspace: workspace, observer: observer, scheduler: clock, log: { _ in })
     controller.start()
     controller.resetToForeground()
-    while controller.selectedProfile != .super { controller.cycle() }
+    while controller.selectedProfile != .opencode { controller.cycle() }
     check(workspace.launchRequests.isEmpty && workspace.activations.isEmpty, "selection opened an app before a central tap")
     controller.openSelectedWorkspace()
     check(workspace.launchRequests == [bundleIdentifier], "central reopen used the wrong bundle ID")
     check(workspace.activations.isEmpty, "central reopen merely activated a windowless process")
     workspace.frontmost = target
     observer.change(to: bundleIdentifier)
-    check(controller.displayMode == .super, "foreground did not select SUPER")
+    check(controller.displayMode == .opencode, "foreground did not select OpenCode")
 }
 
 @MainActor
@@ -107,52 +107,40 @@ private func checkCurrentLaunch() {
     let controller = WorkspaceCycleController(workspace: workspace, observer: observer, scheduler: clock, log: { _ in })
     controller.start()
     controller.resetToForeground()
-    while controller.selectedProfile != .super { controller.cycle() }
+    while controller.selectedProfile != .opencode { controller.cycle() }
     check(workspace.launchRequests.isEmpty && workspace.activations.isEmpty, "selection opened an app before a central tap")
     controller.openSelectedWorkspace()
-    check(workspace.launchRequests == ["engineering.super.app"], "missing SUPER used the wrong bundle ID")
-    workspace.frontmost = ApplicationIdentity(processIdentifier: 2, bundleIdentifier: "engineering.super.app")
-    observer.change(to: "engineering.super.app")
-    check(controller.displayMode == .super, "launched SUPER did not become selected")
+    check(workspace.launchRequests == ["ai.opencode.desktop"], "missing OpenCode used the wrong bundle ID")
+    workspace.frontmost = ApplicationIdentity(processIdentifier: 2, bundleIdentifier: "ai.opencode.desktop")
+    observer.change(to: "ai.opencode.desktop")
+    check(controller.displayMode == .opencode, "launched OpenCode did not become selected")
 }
 
 @MainActor
-private func checkCurrentPrecedence() {
-    let workspace = WorkspaceFake(), observer = ForegroundFake(), clock = ClockFake()
-    let current = ApplicationIdentity(processIdentifier: 2, bundleIdentifier: "engineering.super.app")
-    let legacy = ApplicationIdentity(processIdentifier: 3, bundleIdentifier: "com.zarifpour.superconductor")
-    workspace.running[current.bundleIdentifier] = current
-    workspace.running[legacy.bundleIdentifier] = legacy
-    workspace.frontmost = ApplicationIdentity(processIdentifier: 1, bundleIdentifier: "com.openai.codex")
-    let controller = WorkspaceCycleController(workspace: workspace, observer: observer, scheduler: clock, log: { _ in })
-    controller.start()
-    controller.resetToForeground()
-    while controller.selectedProfile != .super { controller.cycle() }
-    check(workspace.launchRequests.isEmpty && workspace.activations.isEmpty, "selection opened an app before a central tap")
-    controller.openSelectedWorkspace()
-    check(workspace.launchRequests == [current.bundleIdentifier], "current SUPER did not take priority")
+private func checkRetiredSuperIsNotAWorkspace() {
+    // super.engineering is retired: neither of its identifiers selects a desktop.
+    for retired in ["engineering.super.app", "com.zarifpour.superconductor"] {
+        check(WorkspaceAppProfile(bundleIdentifier: retired) == nil,
+              "retired SUPER bundle \(retired) still matched a profile")
+    }
+    check(WorkspaceAppProfile(bundleIdentifier: "ai.opencode.desktop") == .opencode,
+          "OpenCode bundle did not select its profile")
 }
 
 @MainActor
-private func checkKeySequence(_ bundleIdentifier: String) {
-    let target = ApplicationIdentity(processIdentifier: 202, bundleIdentifier: bundleIdentifier)
+private func checkKeySequence(
+    _ command: WorkspaceNavigationCommand, expected: [ProcessKeyStroke], label: String
+) {
+    let target = ApplicationIdentity(processIdentifier: 202, bundleIdentifier: "ai.opencode.desktop")
     let clock = ClockFake(), poster = KeyPosterFake()
     let emitter = SystemProcessTargetedKeyEmitter(
         frontmostIdentity: { target }, identityForProcess: { _ in target },
         poster: poster, scheduler: clock, uptime: { clock.now }, trusted: { true }
     )
-    check(emitter.emit(.nextTab, to: target), "SUPER key sequence rejected for \(bundleIdentifier)")
+    check(emitter.emit(command, to: target), "OpenCode key sequence rejected for \(label)")
     check(poster.strokes.count == 1, "first key stroke was not sent")
     clock.drain()
-    let expected = [
-        ProcessKeyStroke(keyCode: 59, keyDown: true, flags: .maskControl),
-        ProcessKeyStroke(keyCode: 58, keyDown: true, flags: [.maskControl, .maskAlternate]),
-        ProcessKeyStroke(keyCode: 124, keyDown: true, flags: [.maskControl, .maskAlternate]),
-        ProcessKeyStroke(keyCode: 124, keyDown: false, flags: [.maskControl, .maskAlternate]),
-        ProcessKeyStroke(keyCode: 58, keyDown: false, flags: .maskControl),
-        ProcessKeyStroke(keyCode: 59, keyDown: false, flags: [])
-    ]
-    check(poster.strokes == expected, "incomplete SUPER key sequence for \(bundleIdentifier)")
+    check(poster.strokes == expected, "incomplete OpenCode key sequence for \(label)")
     emitter.stop()
 }
 
@@ -160,13 +148,32 @@ private func checkKeySequence(_ bundleIdentifier: String) {
 private struct BundleIDRegression {
     static func main() async {
         await MainActor.run {
-            checkActivation("engineering.super.app")
-            checkActivation("com.zarifpour.superconductor")
+            checkActivation("ai.opencode.desktop")
             checkCurrentLaunch()
-            checkCurrentPrecedence()
-            checkKeySequence("engineering.super.app")
-            checkKeySequence("com.zarifpour.superconductor")
-            print("PASS: current and legacy SUPER central reopen, cold launch, priority, foreground, paced keys")
+            checkRetiredSuperIsNotAWorkspace()
+            // Option+Up / Option+Down: OpenCode session.previous / session.next.
+            checkKeySequence(.previousOpencodeSession, expected: [
+                ProcessKeyStroke(keyCode: 58, keyDown: true, flags: .maskAlternate),
+                ProcessKeyStroke(keyCode: 126, keyDown: true, flags: .maskAlternate),
+                ProcessKeyStroke(keyCode: 126, keyDown: false, flags: .maskAlternate),
+                ProcessKeyStroke(keyCode: 58, keyDown: false, flags: [])
+            ], label: "session.previous")
+            checkKeySequence(.nextOpencodeSession, expected: [
+                ProcessKeyStroke(keyCode: 58, keyDown: true, flags: .maskAlternate),
+                ProcessKeyStroke(keyCode: 125, keyDown: true, flags: .maskAlternate),
+                ProcessKeyStroke(keyCode: 125, keyDown: false, flags: .maskAlternate),
+                ProcessKeyStroke(keyCode: 58, keyDown: false, flags: [])
+            ], label: "session.next")
+            // Command+Shift+Y: the OpenCode side-region toggle.
+            checkKeySequence(.toggleOpencodeSidePanel, expected: [
+                ProcessKeyStroke(keyCode: 55, keyDown: true, flags: .maskCommand),
+                ProcessKeyStroke(keyCode: 56, keyDown: true, flags: [.maskCommand, .maskShift]),
+                ProcessKeyStroke(keyCode: 16, keyDown: true, flags: [.maskCommand, .maskShift]),
+                ProcessKeyStroke(keyCode: 16, keyDown: false, flags: [.maskCommand, .maskShift]),
+                ProcessKeyStroke(keyCode: 56, keyDown: false, flags: .maskCommand),
+                ProcessKeyStroke(keyCode: 55, keyDown: false, flags: [])
+            ], label: "side panel toggle")
+            print("PASS: OpenCode central reopen, cold launch, foreground, paced keys; retired SUPER has no profile")
         }
     }
 }

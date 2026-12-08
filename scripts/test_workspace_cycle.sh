@@ -9,6 +9,6 @@ sources=companion/Sources/CodexWatchCompanion
 swiftc -parse-as-library \
   "$sources/WorkspaceAppProfile.swift" "$sources/HIDShortcutDecoder.swift" \
   "$sources/WorkspaceModeHIDWriter.swift" "$sources/WorkspaceModeCoordinator.swift" \
-  "$sources/WorkspaceCycleController.swift" "$sources/SuperEngineeringToggler.swift" \
+  "$sources/WorkspaceCycleController.swift" "$sources/WorkspaceApplications.swift" \
   companion/StandaloneTests/WorkspaceCycleRegression.swift -o "$out/regression"
 "$out/regression"

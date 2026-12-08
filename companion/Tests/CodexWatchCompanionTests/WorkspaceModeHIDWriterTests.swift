@@ -26,7 +26,7 @@ private final class StopwatchHIDOutputDeviceStub: StopwatchHIDOutputDevice {
 @MainActor
 final class WorkspaceModeHIDWriterTests: XCTestCase {
     func testEveryWaitingModeUsesExactProfileStateAndLease() {
-        for (profile, name) in [(WorkspaceAppProfile.codex, "codex"), (.deepseek, "deepseek"), (.super, "super"), (.hermes, "hermes")] {
+        for (profile, name) in [(WorkspaceAppProfile.codex, "codex"), (.deepseek, "deepseek"), (.opencode, "opencode"), (.hermes, "hermes")] {
             for state in ["idle", "opening", "error"] {
                 let device = StopwatchHIDOutputDeviceStub()
                 let mode = StopwatchWorkspaceMode.waiting(profile, state: state)
@@ -112,18 +112,18 @@ final class WorkspaceModeHIDWriterTests: XCTestCase {
         XCTAssertTrue(reports.allSatisfy { $0.count == 64 && $0[0] == 6 })
     }
 
-    func testSuperPayloadIsFixedAndRequestIDWraps() {
+    func testOpencodePayloadIsFixedAndRequestIDWraps() {
         let device = StopwatchHIDOutputDeviceStub()
         let writer = WorkspaceModeHIDWriter(
             device: device,
             initialRequestID: UInt32.max
         )
 
-        XCTAssertTrue(writer.send(.super))
+        XCTAssertTrue(writer.send(.opencode))
         let firstWriteCount = device.writes.count
         XCTAssertEqual(
             String(decoding: reassembledPayload(Array(device.writes[..<firstWriteCount])), as: UTF8.self),
-            #"{"method":"host.workspace_mode","params":{"mode":"super","ttl_ms":15000},"id":4294967295}"# + "\n"
+            #"{"method":"host.workspace_mode","params":{"mode":"opencode","ttl_ms":15000},"id":4294967295}"# + "\n"
         )
 
         XCTAssertTrue(writer.send(.codex))
@@ -138,7 +138,7 @@ final class WorkspaceModeHIDWriterTests: XCTestCase {
         device.results = [kIOReturnSuccess, kIOReturnError, kIOReturnSuccess]
         let writer = WorkspaceModeHIDWriter(device: device)
 
-        XCTAssertFalse(writer.send(.super))
+        XCTAssertFalse(writer.send(.opencode))
         XCTAssertEqual(device.writes.count, 2)
     }
 

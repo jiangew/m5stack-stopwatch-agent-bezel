@@ -40,8 +40,8 @@ import XCTest
     lazy var emitter = SystemProcessTargetedKeyEmitter(frontmostIdentity: { [unowned self] in front },
         identityForProcess: { [unowned self] _ in actual }, poster: poster, scheduler: clock,
         uptime: { [unowned self] in clock.now }, trusted: { [unowned self] in trusted })
-    init(hermes: Bool = false, deepseek: Bool = false, superBundleIdentifier: String = "com.zarifpour.superconductor") {
-        target = ApplicationIdentity(processIdentifier: 202, bundleIdentifier: deepseek ? "com.deepseek.dsh" : (hermes ? "com.nousresearch.hermes" : superBundleIdentifier))
+    init(hermes: Bool = false, deepseek: Bool = false, opencodeBundleIdentifier: String = "ai.opencode.desktop") {
+        target = ApplicationIdentity(processIdentifier: 202, bundleIdentifier: deepseek ? "com.deepseek.dsh" : (hermes ? "com.nousresearch.hermes" : opencodeBundleIdentifier))
         front = target; actual = target
     }
     func send(_ c: WorkspaceNavigationCommand) -> Bool { emitter.emit(c, to: target) }
@@ -50,20 +50,25 @@ import XCTest
     private func s(_ k: Int, _ down: Bool, _ flags: CGEventFlags) -> ProcessKeyStroke {
         ProcessKeyStroke(keyCode: CGKeyCode(k), keyDown: down, flags: flags)
     }
-    func testCurrentAndLegacySuperBundleIDsPostCompleteSequence() {
-        for bundleID in ["engineering.super.app", "com.zarifpour.superconductor"] {
-            let f = KeyFixture(superBundleIdentifier: bundleID)
-            XCTAssertTrue(f.send(.nextTab))
-            XCTAssertEqual(f.poster.strokes.count, 1)
-            f.clock.drain()
-            XCTAssertEqual(f.poster.strokes, [
-                s(59, true, .maskControl), s(58, true, [.maskControl, .maskAlternate]),
-                s(124, true, [.maskControl, .maskAlternate]),
-                s(124, false, [.maskControl, .maskAlternate]),
-                s(58, false, .maskControl), s(59, false, [])
-            ])
-            f.emitter.stop()
+    func testOpencodeChordsPostCompleteSequences() {
+        let f = KeyFixture()
+        let cases: [(WorkspaceNavigationCommand, [ProcessKeyStroke])] = [
+            (.previousOpencodeSession, [s(58,true,.maskAlternate),s(126,true,.maskAlternate),
+                s(126,false,.maskAlternate),s(58,false,[])]),
+            (.nextOpencodeSession, [s(58,true,.maskAlternate),s(125,true,.maskAlternate),
+                s(125,false,.maskAlternate),s(58,false,[])]),
+            (.toggleOpencodeSidePanel, [s(55,true,.maskCommand),s(56,true,[.maskCommand,.maskShift]),
+                s(16,true,[.maskCommand,.maskShift]),s(16,false,[.maskCommand,.maskShift]),
+                s(56,false,.maskCommand),s(55,false,[])])
+        ]
+        for (command, expected) in cases {
+            let before = f.poster.strokes.count
+            XCTAssertTrue(f.send(command)); f.clock.drain()
+            XCTAssertEqual(Array(f.poster.strokes.dropFirst(before)), expected)
+            XCTAssertEqual(WorkspaceKeySequence.strokes(for: command, controlHeld: true), expected)
         }
+        XCTAssertEqual(Set(f.poster.pids), Set([f.target.processIdentifier]))
+        f.emitter.stop()
     }
     func testDeepseekCompleteChordsPacingAndRepeatedRightNeverRetainControl() {
         let f = KeyFixture(deepseek: true)
@@ -153,17 +158,25 @@ import XCTest
         f.emitter.stop()
     }
 
-    func testSuperPacingBusyRejectionAndNoCatchupBurst() {
-        let cases: [(WorkspaceNavigationCommand, Int)] = [(.previousProject,126),(.nextProject,125),(.nextTab,124)]
-        for (command,key) in cases {
+    func testOpencodePacingBusyRejectionAndNoCatchupBurst() {
+        let cases: [(WorkspaceNavigationCommand, ProcessKeyStroke, [ProcessKeyStroke])] = [
+            (.previousOpencodeSession, s(58,true,.maskAlternate), [s(58,true,.maskAlternate),
+                s(126,true,.maskAlternate),s(126,false,.maskAlternate),s(58,false,[])]),
+            (.nextOpencodeSession, s(58,true,.maskAlternate), [s(58,true,.maskAlternate),
+                s(125,true,.maskAlternate),s(125,false,.maskAlternate),s(58,false,[])]),
+            (.toggleOpencodeSidePanel, s(55,true,.maskCommand), [s(55,true,.maskCommand),
+                s(56,true,[.maskCommand,.maskShift]),s(16,true,[.maskCommand,.maskShift]),
+                s(16,false,[.maskCommand,.maskShift]),s(56,false,.maskCommand),s(55,false,[])])
+        ]
+        for (command, first, expected) in cases {
             let f = KeyFixture(); XCTAssertTrue(f.send(command))
-            XCTAssertEqual(f.poster.strokes,[s(59,true,.maskControl)])
-            XCTAssertFalse(f.send(.nextTab))
+            XCTAssertEqual(f.poster.strokes,[first])
+            XCTAssertFalse(f.send(.toggleOpencodeSidePanel))
             f.clock.advance(0.029); XCTAssertEqual(f.poster.strokes.count,1)
             f.clock.advance(0.002); XCTAssertEqual(f.poster.strokes.count,2)
             f.clock.advance(1); XCTAssertEqual(f.poster.strokes.count,3)
             f.clock.drain()
-            XCTAssertEqual(f.poster.strokes,[s(59,true,.maskControl),s(58,true,[.maskControl,.maskAlternate]),s(key,true,[.maskControl,.maskAlternate]),s(key,false,[.maskControl,.maskAlternate]),s(58,false,.maskControl),s(59,false,[])])
+            XCTAssertEqual(f.poster.strokes,expected)
             XCTAssertEqual(Set(f.poster.pids),Set([pid_t(202)]))
             for (a,b) in zip(f.poster.times,f.poster.times.dropFirst()) { XCTAssertTrue(b-a >= 0.03) }
             f.emitter.stop()
@@ -184,7 +197,7 @@ import XCTest
     func testEveryPartialCancellationReleasesOnlySubmittedKeysAndIgnoresStaleTimers() {
         for hermes in [false,true] { for count in 1...(hermes ? 4 : 5) {
             let f = KeyFixture(hermes:hermes)
-            XCTAssertTrue(f.send(hermes ? .previousHermesTab : .nextTab))
+            XCTAssertTrue(f.send(hermes ? .previousHermesTab : .toggleOpencodeSidePanel))
             for _ in 1..<count { f.clock.advance() }
             let before = f.poster.strokes
             var held = Set<CGKeyCode>()
@@ -203,10 +216,10 @@ import XCTest
         f.front = nil; let count = f.poster.strokes.count; f.clock.drain()
         XCTAssertEqual(Array(f.poster.strokes.dropFirst(count)),[s(59,false,[])]); f.emitter.stop()
         for revoke in [false,true] {
-            let f = KeyFixture(); XCTAssertTrue(f.send(.nextTab))
+            let f = KeyFixture(); XCTAssertTrue(f.send(.toggleOpencodeSidePanel))
             if revoke { f.trusted = false } else { f.actual = ApplicationIdentity(processIdentifier:202,bundleIdentifier:"com.example.reused") }
             f.clock.drain(); XCTAssertEqual(f.poster.strokes.count,1)
-            XCTAssertFalse(f.send(.nextTab)); f.emitter.stop()
+            XCTAssertFalse(f.send(.toggleOpencodeSidePanel)); f.emitter.stop()
         }
     }
     func testStopReleasesImmediatelyAndCannotResume() {
@@ -220,14 +233,14 @@ import XCTest
     }
     func testPosterFailureDoesNotInventHeldKeys() {
         let f = KeyFixture(); f.poster.result = false
-        XCTAssertFalse(f.send(.nextTab)); f.clock.drain(); XCTAssertTrue(f.poster.strokes.isEmpty)
-        f.poster.result = true; XCTAssertTrue(f.send(.nextTab)); f.clock.drain()
+        XCTAssertFalse(f.send(.toggleOpencodeSidePanel)); f.clock.drain(); XCTAssertTrue(f.poster.strokes.isEmpty)
+        f.poster.result = true; XCTAssertTrue(f.send(.toggleOpencodeSidePanel)); f.clock.drain()
         XCTAssertEqual(f.poster.strokes.count,6); f.emitter.stop()
     }
     func testRealRunLoopRemainsResponsiveWhileSequenceIsPending() {
         let f = KeyFixture()
         let emitter = SystemProcessTargetedKeyEmitter(frontmostIdentity:{f.target},identityForProcess:{_ in f.target},poster:f.poster,trusted:{true})
-        XCTAssertTrue(emitter.emit(.nextTab,to:f.target))
+        XCTAssertTrue(emitter.emit(.toggleOpencodeSidePanel,to:f.target))
         XCTAssertEqual(f.poster.strokes.count,1)
         var serviced = false
         let timer = Timer(timeInterval:0.005,repeats:false) { _ in serviced = true }

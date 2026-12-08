@@ -2,7 +2,7 @@ import Darwin
 import Foundation
 
 enum NavigationDiagnosticStage: String {
-    case nativeInput = "native_input", superInput = "super_input", hermesInput = "hermes_input"
+    case nativeInput = "native_input", opencodeInput = "opencode_input", hermesInput = "hermes_input"
     case centerInput = "center_input", homeInput = "home_input", deepseekInput = "deepseek_input"
     case up, down, left, right
     case selectionRejected = "selection_rejected"
@@ -56,7 +56,7 @@ final class NavigationDiagnostics {
             case .home: record(.homeInput)
             case .codex: record(.nativeInput)
             case .deepseek: record(.deepseekInput)
-            case .super: record(.superInput)
+            case .opencode: record(.opencodeInput)
             case .hermes: record(.hermesInput)
             }
             switch direction {

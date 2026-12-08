@@ -6,14 +6,14 @@ enum CompanionShortcutEvent: Equatable {
 }
 
 enum WorkspaceNavigationOrigin: String {
-    case codex, deepseek, `super`, hermes, home
+    case codex, deepseek, `opencode`, hermes, home
 
     var profile: WorkspaceAppProfile? {
         switch self {
         case .home: return nil
         case .codex: return .codex
         case .deepseek: return .deepseek
-        case .super: return .super
+        case .opencode: return .opencode
         case .hermes: return .hermes
         }
     }
@@ -21,7 +21,7 @@ enum WorkspaceNavigationOrigin: String {
     func allows(_ direction: WorkspaceSwipeDirection) -> Bool {
         switch self {
         case .home, .codex: return direction == .left
-        case .deepseek, .super, .hermes: return true
+        case .deepseek, .opencode, .hermes: return true
         }
     }
 }

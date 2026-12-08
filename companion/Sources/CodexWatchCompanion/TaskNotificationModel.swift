@@ -16,6 +16,9 @@ struct TaskNotificationWriteSchedule {
 }
 
 struct TaskNotificationEvent: Codable, Equatable {
+    /// Sources no longer produced. Their durable records validate only on load
+    /// so the broker can migrate them out; new ingress rejects them.
+    static let retiredSources: Set<String> = ["hermes", "super"]
     var v = 1
     var eventId: String
     var source: String
@@ -42,8 +45,10 @@ struct TaskNotificationEvent: Codable, Equatable {
     var identity: [String] { [source, sessionId, runId, requestId] }
 
     func validate(allowRetiredSource: Bool = false) throws {
-        let supported = ["codex", "deepseek", "super"].contains(source)
-        guard v == 1, supported || (allowRetiredSource && source == "hermes"),
+        let supported = ["codex", "deepseek", "opencode"].contains(source)
+        // "hermes" and "super" are retired: valid only while loading durable
+        // records so the broker can migrate them out; new ingress rejects them.
+        guard v == 1, supported || (allowRetiredSource && Self.retiredSources.contains(source)),
               ["done", "approval", "input", "failed"].contains(kind), ["pending", "resolved"].contains(state),
               revision > 0, createdAt >= 0, createdAt <= Int64.max - 120_000, leaseDeadline >= 0,
               [eventId, sessionId, runId, requestId].allSatisfy({ !$0.isEmpty && $0.utf8.count <= 256 && !$0.contains("\0") }),

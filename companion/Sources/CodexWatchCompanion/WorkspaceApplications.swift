@@ -80,7 +80,7 @@ final class NSWorkspaceApplications: WorkspaceApplications {
         guard let profile = WorkspaceAppProfile(bundleIdentifier: target.bundleIdentifier),
               profile != .codex,
               target.processIdentifier > 0, currentIdentityMatches() else { return .unknown }
-        // SUPER keeps layer-zero CG helper windows after its user window closes.
+        // Apps can keep helper windows after their user window closes.
         // CG presence (even with nonzero dimensions) is NOT evidence of a usable
         // application window. Only the authorized AX application window list is
         // authoritative; permission/query failure remains unknown, never absent.

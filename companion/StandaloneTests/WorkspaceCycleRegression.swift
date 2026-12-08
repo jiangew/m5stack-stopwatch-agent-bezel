@@ -44,7 +44,7 @@ import Foundation
             }
         }
         var accepted=0
-        for (i,origin) in ["home","codex","deepseek","super"].enumerated() {
+        for (i,origin) in ["home","codex","deepseek","opencode"].enumerated() {
             let time=1.0+Double(i)*0.25
             let press = origin == "codex" ? #"{"method":"v.oai.rad","params":{"a":0.5,"d":1}}"# :
                 "{\"method\":\"host.workspace_navigation\",\"params\":{\"workspace\":\"\(origin)\",\"direction\":\"left\",\"phase\":\"press\"}}"
@@ -70,7 +70,7 @@ import Foundation
         let apps=Applications(), observer=Observer(), scheduler=Scheduler()
         let cycle=WorkspaceCycleController(workspace:apps,observer:observer,scheduler:scheduler,log:{_ in})
         cycle.start()
-        for mode: StopwatchWorkspaceMode in [.codexIdle,.deepseekIdle,.superIdle,.home,.codexIdle] {
+        for mode: StopwatchWorkspaceMode in [.codexIdle,.deepseekIdle,.opencodeIdle,.home,.codexIdle] {
             cycle.cycle(); precondition(cycle.displayMode == mode,"cycle must omit Hermes")
         }
         precondition(apps.launches.isEmpty)
@@ -92,7 +92,7 @@ import Foundation
         let sender=Sender()
         shared.start();coordinator.start();coordinator.attach(sender)
         precondition(sender.modes.last == .home)
-        for mode: StopwatchWorkspaceMode in [.codexIdle,.deepseekIdle,.superIdle,.home] {
+        for mode: StopwatchWorkspaceMode in [.codexIdle,.deepseekIdle,.opencodeIdle,.home] {
             shared.cycle();precondition(sender.modes.last == mode)
         }
         for task in sharedScheduler.tasks { task.action() }

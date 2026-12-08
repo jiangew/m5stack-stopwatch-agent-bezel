@@ -92,7 +92,7 @@ private final class WorkspaceSenderStub: WorkspaceModeSending {
 
     func send(_ mode: StopwatchWorkspaceMode) -> Bool {
         modes.append(mode)
-        trace?("send:\(mode == .super ? "super" : "codex")")
+        trace?("send:\(mode == .opencode ? "opencode" : "codex")")
         return results.isEmpty ? true : results.removeFirst()
     }
 }
@@ -107,10 +107,10 @@ final class WorkspaceModeCoordinatorTests: XCTestCase {
         let sender = WorkspaceSenderStub(deviceKey: 1)
         coordinator.attach(sender)
         scheduler.tasks[0].fire()
-        observer.activate("engineering.super.app")
+        observer.activate("ai.opencode.desktop")
         observer.activate("com.deepseek.dsh")
         scheduler.tasks[0].fire()
-        XCTAssertEqual(sender.modes, [.deepseek, .deepseek, .super, .deepseek, .deepseek])
+        XCTAssertEqual(sender.modes, [.deepseek, .deepseek, .opencode, .deepseek, .deepseek])
         XCTAssertEqual(scheduler.intervals, [5])
         observer.activate("com.deepseek.dsh.helper")
         XCTAssertEqual(sender.modes.last, .codex)
@@ -219,8 +219,8 @@ final class WorkspaceModeCoordinatorTests: XCTestCase {
         XCTAssertEqual(sender.modes.last, .home)
         XCTAssertEqual(ws.launchRequests.count, 1)
     }
-    func testSuperToHermesChangesHeartbeatWithoutDuplicateTimer() {
-        let observer = ForegroundObserverStub(frontmostBundleIdentifier: "com.zarifpour.superconductor")
+    func testOpencodeToHermesChangesHeartbeatWithoutDuplicateTimer() {
+        let observer = ForegroundObserverStub(frontmostBundleIdentifier: "ai.opencode.desktop")
         let scheduler = SchedulerStub()
         let coordinator = WorkspaceModeCoordinator(foregroundObserver: observer, scheduler: scheduler, uptime: { 0 }, log: { _ in })
         coordinator.start()
@@ -228,7 +228,7 @@ final class WorkspaceModeCoordinatorTests: XCTestCase {
         coordinator.attach(sender)
         observer.activate("com.nousresearch.hermes")
         scheduler.tasks[0].fire()
-        XCTAssertEqual(sender.modes, [.super, .hermes, .hermes])
+        XCTAssertEqual(sender.modes, [.opencode, .hermes, .hermes])
         XCTAssertEqual(scheduler.tasks.count, 1)
         observer.activate("com.nousresearch.hermes.setup")
         XCTAssertEqual(sender.modes.last, .codex)
@@ -248,9 +248,9 @@ final class WorkspaceModeCoordinatorTests: XCTestCase {
         retry.fire(); retry.fire(); retry.fireDelayed()
         XCTAssertEqual(sender.modes, [.hermes, .codex, .codex, .codex])
         XCTAssertTrue(retry.cancelled)
-        observer.activate("com.zarifpour.superconductor")
+        observer.activate("ai.opencode.desktop")
         retry.fireDelayed()
-        XCTAssertEqual(sender.modes.last, .super)
+        XCTAssertEqual(sender.modes.last, .opencode)
         XCTAssertEqual(sender.modes.count, 5)
     }
 
@@ -290,7 +290,7 @@ final class WorkspaceModeCoordinatorTests: XCTestCase {
         coordinator.attach(late)
         XCTAssertTrue(late.modes.isEmpty)
     }
-    func testStartReadsForegroundAttachSyncsImmediatelyAndSuperHeartbeatsEveryFiveSeconds() {
+    func testStartReadsForegroundAttachSyncsImmediatelyAndOpencodeHeartbeatsEveryFiveSeconds() {
         let observer = ForegroundObserverStub(
             frontmostBundleIdentifier: WorkspaceModeCoordinator.targetBundleIdentifier
         )
@@ -309,7 +309,7 @@ final class WorkspaceModeCoordinatorTests: XCTestCase {
 
         XCTAssertEqual(observer.startCount, 1)
         XCTAssertEqual(scheduler.intervals, [5])
-        XCTAssertEqual(sender.modes, [.super, .super])
+        XCTAssertEqual(sender.modes, [.opencode, .opencode])
     }
 
     func testForegroundTransitionsSendImmediatelyAndCancelHeartbeatOnExit() {
@@ -331,7 +331,7 @@ final class WorkspaceModeCoordinatorTests: XCTestCase {
         observer.activate("com.openai.chat")
         scheduler.tasks.first?.fire()
 
-        XCTAssertEqual(sender.modes, [.codex, .super, .super, .codex])
+        XCTAssertEqual(sender.modes, [.codex, .opencode, .opencode, .codex])
         XCTAssertEqual(scheduler.tasks.count, 1)
         XCTAssertTrue(scheduler.tasks[0].cancelled)
     }
@@ -358,9 +358,9 @@ final class WorkspaceModeCoordinatorTests: XCTestCase {
         let reconnected = WorkspaceSenderStub(deviceKey: 1)
         coordinator.attach(reconnected)
 
-        XCTAssertEqual(first.modes, [.super])
-        XCTAssertEqual(second.modes, [.super, .super])
-        XCTAssertEqual(reconnected.modes, [.super])
+        XCTAssertEqual(first.modes, [.opencode])
+        XCTAssertEqual(second.modes, [.opencode, .opencode])
+        XCTAssertEqual(reconnected.modes, [.opencode])
         XCTAssertEqual(coordinator.activeDeviceKeys, Set([1, 2]))
     }
 
@@ -414,14 +414,14 @@ final class WorkspaceModeCoordinatorTests: XCTestCase {
         now = 60
         scheduler.tasks[0].fire()
 
-        XCTAssertEqual(sender.modes, [.super, .super, .super, .super])
+        XCTAssertEqual(sender.modes, [.opencode, .opencode, .opencode, .opencode])
         XCTAssertEqual(logs.count, 2)
         XCTAssertTrue(logs.allSatisfy { !$0.contains("host.workspace_mode") && !$0.contains("deviceKey") })
     }
 
-    func testOnlyExactBundleIdentifierEntersSuperMode() {
+    func testOnlyExactBundleIdentifierEntersOpencodeMode() {
         let observer = ForegroundObserverStub(
-            frontmostBundleIdentifier: "com.zarifpour.superconductor.beta"
+            frontmostBundleIdentifier: "ai.opencode.desktop.beta"
         )
         let scheduler = SchedulerStub()
         let coordinator = WorkspaceModeCoordinator(
@@ -435,7 +435,7 @@ final class WorkspaceModeCoordinatorTests: XCTestCase {
         coordinator.attach(sender)
         observer.activate(WorkspaceModeCoordinator.targetBundleIdentifier)
 
-        XCTAssertEqual(sender.modes, [.codex, .super])
+        XCTAssertEqual(sender.modes, [.codex, .opencode])
         XCTAssertEqual(scheduler.intervals, [5])
     }
 }

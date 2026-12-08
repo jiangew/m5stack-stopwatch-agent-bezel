@@ -27,7 +27,7 @@ final class HIDShortcutDecoderTests: XCTestCase {
                 decoder.consume(reportID: 6, bytes: $0, now: time)
             }
         }
-        let origins = ["home", "codex", "deepseek", "super"]
+        let origins = ["home", "codex", "deepseek", "opencode"]
         for (index, origin) in origins.enumerated() {
             let time = 1.0 + Double(index)*0.25
             let native = origin == "codex"
@@ -81,17 +81,17 @@ final class HIDShortcutDecoderTests: XCTestCase {
         }
         XCTAssertEqual(consume("Deepseek", "left", "press", 1), [])
         XCTAssertEqual(consume("deepseek", "left", "press", 1), [.navigation(.deepseek, .left)])
-        _ = consume("super", "left", "release", 2)
+        _ = consume("opencode", "left", "release", 2)
         _ = consume("deepseek", "right", "release", 2)
         XCTAssertEqual(consume("deepseek", "left", "press", 2), [])
         _ = consume("deepseek", "left", "release", 2)
-        XCTAssertEqual(consume("super", "up", "press", 2), [.navigation(.super, .up)])
-        _ = consume("super", "up", "release", 2.1)
+        XCTAssertEqual(consume("opencode", "up", "press", 2), [.navigation(.opencode, .up)])
+        _ = consume("opencode", "up", "release", 2.1)
         XCTAssertEqual(consume("deepseek", "left", "press", 2.2), [])
         _ = consume("deepseek", "left", "release", 2.5)
         XCTAssertEqual(consume("deepseek", "left", "press", 2.9), [.navigation(.deepseek, .left)])
         _ = consume("deepseek", "left", "release", 3)
-        XCTAssertEqual(consume("super", "down", "press", 3.1), [])
+        XCTAssertEqual(consume("opencode", "down", "press", 3.1), [])
     }
 
     func testDeepseekDirectionsAndRepeatedRightRemainDedicatedAndReleaseGated() {
@@ -114,7 +114,7 @@ final class HIDShortcutDecoderTests: XCTestCase {
     }
 
     func testReleasedNavigationAcceptsFastBrowseButKeepsCycleGuard() {
-        for origin in ["deepseek", "super", "hermes"] {
+        for origin in ["deepseek", "opencode", "hermes"] {
             var decoder = HIDShortcutDecoder()
             func consume(_ direction: String, _ phase: String, _ time: Double) -> [CompanionShortcutEvent] {
                 let json = "{\"method\":\"host.workspace_navigation\",\"params\":{\"workspace\":\"\(origin)\",\"direction\":\"\(direction)\",\"phase\":\"\(phase)\"}}\n"
@@ -180,7 +180,7 @@ final class HIDShortcutDecoderTests: XCTestCase {
         _ = consume(valid.replacingOccurrences(of: "press", with: "release"), 3)
         XCTAssertEqual(consume(valid, 3), [.navigation(.hermes, .up)])
         decoder.reset()
-        XCTAssertEqual(consume(valid.replacingOccurrences(of: "hermes", with: "super"), 1), [.navigation(.super, .up)])
+        XCTAssertEqual(consume(valid.replacingOccurrences(of: "hermes", with: "opencode"), 1), [.navigation(.opencode, .up)])
     }
     func testDedicatedNavigationRequiresMatchingReleaseAndStrictFields() {
         var decoder = HIDShortcutDecoder()
@@ -192,14 +192,14 @@ final class HIDShortcutDecoderTests: XCTestCase {
         }
         XCTAssertEqual(consume("hermes", "up", "press", 1).count, 1)
         XCTAssertEqual(consume("hermes", "up", "press", 2).count, 0)
-        XCTAssertEqual(consume("super", "up", "release", 2).count, 0)
+        XCTAssertEqual(consume("opencode", "up", "release", 2).count, 0)
         XCTAssertEqual(consume("hermes", "down", "release", 2).count, 0)
         XCTAssertEqual(consume("hermes", "up", "press", 3).count, 0)
         XCTAssertEqual(consume("hermes", "up", "release", 3).count, 0)
         XCTAssertEqual(consume("codex", "up", "press", 4).count, 0)
         XCTAssertEqual(consume("hermes", "bad", "press", 4).count, 0)
         XCTAssertEqual(consume("hermes", "up", "bad", 4).count, 0)
-        XCTAssertEqual(consume("super", "right", "press", 4).count, 1)
+        XCTAssertEqual(consume("opencode", "right", "press", 4).count, 1)
     }
     func testWorkspaceActionIsStrictFragmentedAndSharesDirectionCooldown() {
         var decoder = HIDShortcutDecoder()

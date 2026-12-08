@@ -89,7 +89,7 @@ final class WorkspaceCommandRouter {
                 diagnose(.accessibilityRejected)
                 if !didWarnAboutAccessibility {
                     didWarnAboutAccessibility = true
-                    log("辅助功能权限未开启；Deepseek / super.engineering / Hermes 导航不可用")
+                    log("辅助功能权限未开启；DeepSeek / OpenCode / Hermes 导航不可用")
                 }
                 return
             }
