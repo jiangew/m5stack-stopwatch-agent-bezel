@@ -9,7 +9,7 @@
 #include <vector>
 
 #include "DashboardUi.h"
-#include "SuperWorkspaceUi.h"
+#include "DirectionalWorkspaceUi.h"
 #include "RobotHomeUi.h"
 #include "RobotHomePortraitCanvas.h"
 #include "TaskNotificationUi.h"
@@ -70,19 +70,19 @@ dashboard::State previewState(const char* scenario) {
   return state;
 }
 
-super_workspace::State superPreviewState(const char* scenario) {
-  super_workspace::State state;
+directional_workspace::State superPreviewState(const char* scenario) {
+  directional_workspace::State state;
   state.batteryPercent = 78;
   state.connected = true;
 
   const bool hermes = std::strncmp(scenario, "hermes", 6) == 0;
-  if (hermes) state.profile = super_workspace::Profile::Hermes;
+  if (hermes) state.profile = directional_workspace::Profile::Hermes;
   const bool deepseek = std::strncmp(scenario, "deepseek", 8) == 0;
-  if (deepseek) state.profile = super_workspace::Profile::Deepseek;
+  if (deepseek) state.profile = directional_workspace::Profile::Deepseek;
   const char* suffix = scenario + (deepseek || std::strncmp(scenario, "opencode", 8) == 0 ? 8 : (hermes ? 6 : 5));
-  if (std::strcmp(suffix, "-idle") == 0) state.hermesPresentation = super_workspace::HermesPresentation::Idle;
-  if (std::strcmp(suffix, "-opening") == 0) state.hermesPresentation = super_workspace::HermesPresentation::Opening;
-  if (std::strcmp(suffix, "-error") == 0) state.hermesPresentation = super_workspace::HermesPresentation::Error;
+  if (std::strcmp(suffix, "-idle") == 0) state.hermesPresentation = directional_workspace::HermesPresentation::Idle;
+  if (std::strcmp(suffix, "-opening") == 0) state.hermesPresentation = directional_workspace::HermesPresentation::Opening;
+  if (std::strcmp(suffix, "-error") == 0) state.hermesPresentation = directional_workspace::HermesPresentation::Error;
   if (std::strcmp(suffix, "-battery-0") == 0) {
     state.batteryPercent = 0;
   } else if (std::strcmp(suffix, "-battery-9") == 0) {
@@ -103,7 +103,7 @@ super_workspace::State superPreviewState(const char* scenario) {
   } else if (std::strcmp(suffix, "-charging") == 0) {
     state.charging = true;
   } else if (std::strcmp(suffix, "-power-hold") == 0) {
-    state.powerOverlay = super_workspace::PowerOverlay::HoldToPowerOff;
+    state.powerOverlay = directional_workspace::PowerOverlay::HoldToPowerOff;
     state.powerHoldProgress = 0.56f;
   } else if (std::strcmp(suffix, "-unknown-battery") == 0) {
     state.batteryPercent = -1;
@@ -359,12 +359,12 @@ int main(int argc, char** argv) {
     if(std::strcmp(scenario,"home-charging")==0)state.charging=true;
     if(std::strcmp(scenario,"home-unknown")==0)state.batteryPercent=-1;
     if(std::strcmp(scenario,"home-low")==0)state.batteryPercent=9;
-    if(std::strcmp(scenario,"home-power-hold")==0){state.powerOverlay=super_workspace::PowerOverlay::HoldToPowerOff;state.powerHoldProgress=.5f;}
+    if(std::strcmp(scenario,"home-power-hold")==0){state.powerOverlay=directional_workspace::PowerOverlay::HoldToPowerOff;state.powerHoldProgress=.5f;}
     robot_home::render(framebuffer,state);
   } else if (std::strncmp(scenario, "opencode", 8) == 0 ||
       std::strncmp(scenario, "hermes", 6) == 0 ||
       std::strncmp(scenario, "deepseek", 8) == 0) {
-    super_workspace::render(framebuffer, superPreviewState(scenario));
+    directional_workspace::render(framebuffer, superPreviewState(scenario));
   } else {
     // Codex idle/opening/error intentionally use the unchanged live fixture:
     // launch state changes input policy, never the installed dashboard UI.

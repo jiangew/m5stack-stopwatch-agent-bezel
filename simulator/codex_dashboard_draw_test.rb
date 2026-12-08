@@ -79,9 +79,9 @@ fixture = <<~CPP
   robot_home::Animation robotAnimation;
   robot_home::CharacterSelector robotCharacters;
   float currentPowerHoldProgress() { return 0.56f; }
-  #{extract_draw_function(source, 'super_workspace::PowerOverlay superPowerOverlay() {')}
+  #{extract_draw_function(source, 'directional_workspace::PowerOverlay superPowerOverlay() {')}
   #{extract_draw_function(source, 'bool directionalWorkspaceActive() {')}
-  #{extract_draw_function(source, 'super_workspace::State superWorkspaceState() {')}
+  #{extract_draw_function(source, 'directional_workspace::State superWorkspaceState() {')}
   dashboard::State fixtureState;
   dashboard::State dashboardState() { return fixtureState; }
   // Only the physical panel transfer is a no-op; all rasterization is real.
@@ -196,7 +196,7 @@ fixture = <<~CPP
       state.workspaceMode=mode;
       drawScreen();
       assert(!renderedHealthValid && renderedWorkspaceMode==mode);
-      super_workspace::render(reference,superWorkspaceState());
+      directional_workspace::render(reference,superWorkspaceState());
       assert(pixels(canvas)==pixels(reference));
     }
     state.workspaceMode=Mode::Home;

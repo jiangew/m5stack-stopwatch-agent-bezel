@@ -17,7 +17,7 @@ def extract(source, signature)
 end
 functions = ['void stopRobotReaction() {', 'void requestRobotReaction() {', 'bool directionalWorkspaceActive() {', 'void clearTouchCandidate() {',
   'void beginTouchGesture(int x, int y) {', 'void sendSwipePress(touch_gesture::Direction direction) {', 'void sendSwipeRelease() {',
-  'void finishTouchGesture(int x, int y) {', 'super_workspace::State superWorkspaceState() {'].map { |s| extract(source, s) }.join("\n")
+  'void finishTouchGesture(int x, int y) {', 'directional_workspace::State superWorkspaceState() {'].map { |s| extract(source, s) }.join("\n")
 touch_start = source.index('  if (touch.wasPressed()) {') or abort 'missing touch loop'
 touch_end = source.index('  if (touchTracking && touch.isPressed())', touch_start)
 physical_start = source.index('  if (M5.BtnA.wasPressed()) {') or abort 'missing buttons'
@@ -38,7 +38,7 @@ fixture = <<~CPP
   bool deskSleeping=false;
   struct { Mode workspaceMode=Mode::Home; bool workspaceHostReady=true,connected=true; } state;
   namespace dashboard {enum class PowerOverlay{None}; bool sendAtPoint(int x,int y){return workspace_input::inCenter(x,y);}}
-  namespace super_workspace {
+  namespace directional_workspace {
     enum class Profile{Opencode,Hermes,Deepseek};
     enum class HermesPresentation{Active,Idle,Opening,Error};
     struct State {Profile profile=Profile::Opencode;HermesPresentation hermesPresentation=HermesPresentation::Active;
@@ -135,10 +135,10 @@ fixture = <<~CPP
       // dashboard drawing while retaining the isolated launch input route.
       if (!workspace_mode::isCodex(mode)) {
         const auto ui=superWorkspaceState();
-        assert(ui.profile==(workspace_mode::isDeepseek(mode)?super_workspace::Profile::Deepseek:
-            workspace_mode::isHermes(mode)?super_workspace::Profile::Hermes:super_workspace::Profile::Opencode));
-        assert(ui.hermesPresentation==(workspace_mode::isIdle(mode)?super_workspace::HermesPresentation::Idle:
-            workspace_mode::isOpening(mode)?super_workspace::HermesPresentation::Opening:super_workspace::HermesPresentation::Error));
+        assert(ui.profile==(workspace_mode::isDeepseek(mode)?directional_workspace::Profile::Deepseek:
+            workspace_mode::isHermes(mode)?directional_workspace::Profile::Hermes:directional_workspace::Profile::Opencode));
+        assert(ui.hermesPresentation==(workspace_mode::isIdle(mode)?directional_workspace::HermesPresentation::Idle:
+            workspace_mode::isOpening(mode)?directional_workspace::HermesPresentation::Opening:directional_workspace::HermesPresentation::Error));
       }
       tap();assert(messages.size()==(workspace_mode::canOpen(mode)?1u:0u));
       if(!messages.empty())assert(messages[0]==R"({"method":"host.open_workspace","params":{}})");

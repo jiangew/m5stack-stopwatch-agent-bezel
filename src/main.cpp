@@ -19,7 +19,7 @@
 #include "TaskNotificationUi.h"
 #endif
 #if defined(CODEX_STOPWATCH_USB_MIC)
-#include "SuperWorkspaceUi.h"
+#include "DirectionalWorkspaceUi.h"
 #include <esp_system.h>
 #include "UsbMic.h"
 #include "WorkspaceInputPolicy.h"
@@ -615,32 +615,32 @@ workspace_input::Control controlForSwipe(
   return workspace_input::Control::Agent;
 }
 
-super_workspace::PowerOverlay superPowerOverlay() {
+directional_workspace::PowerOverlay superPowerOverlay() {
   switch (powerOverlay) {
     case dashboard::PowerOverlay::None:
-      return super_workspace::PowerOverlay::None;
+      return directional_workspace::PowerOverlay::None;
     case dashboard::PowerOverlay::HoldToPowerOff:
-      return super_workspace::PowerOverlay::HoldToPowerOff;
+      return directional_workspace::PowerOverlay::HoldToPowerOff;
     case dashboard::PowerOverlay::PoweringOff:
-      return super_workspace::PowerOverlay::PoweringOff;
+      return directional_workspace::PowerOverlay::PoweringOff;
   }
-  return super_workspace::PowerOverlay::None;
+  return directional_workspace::PowerOverlay::None;
 }
 
-super_workspace::State superWorkspaceState() {
-  super_workspace::State ui;
+directional_workspace::State superWorkspaceState() {
+  directional_workspace::State ui;
   ui.profile = workspace_mode::isDeepseek(state.workspaceMode)
-                   ? super_workspace::Profile::Deepseek
+                   ? directional_workspace::Profile::Deepseek
                    : workspace_mode::isHermes(state.workspaceMode)
-                   ? super_workspace::Profile::Hermes : super_workspace::Profile::Opencode;
+                   ? directional_workspace::Profile::Hermes : directional_workspace::Profile::Opencode;
   // Retain the presentation field name for source compatibility; the three
   // directional profiles share its launch state. Codex always uses dashboard.
   if (workspace_mode::isIdle(state.workspaceMode))
-    ui.hermesPresentation = super_workspace::HermesPresentation::Idle;
+    ui.hermesPresentation = directional_workspace::HermesPresentation::Idle;
   else if (workspace_mode::isOpening(state.workspaceMode))
-    ui.hermesPresentation = super_workspace::HermesPresentation::Opening;
+    ui.hermesPresentation = directional_workspace::HermesPresentation::Opening;
   else if (workspace_mode::isError(state.workspaceMode))
-    ui.hermesPresentation = super_workspace::HermesPresentation::Error;
+    ui.hermesPresentation = directional_workspace::HermesPresentation::Error;
   ui.borderColors = workspacePalette.colors();
   ui.batteryPercent = batteryPercent;
   ui.charging = charging;
@@ -720,7 +720,7 @@ void drawScreen() {
 #if defined(CODEX_STOPWATCH_TASK_NOTIFICATIONS)
       if(ui.notificationBadgeVisible)task_notification::badge(canvas,taskNotificationUi);
 #endif
-    } else super_workspace::render(canvas, superWorkspaceState());
+    } else directional_workspace::render(canvas, superWorkspaceState());
     renderedHealthValid = false;
     renderedWorkspaceModeValid = true;
     renderedWorkspaceMode = state.workspaceMode;

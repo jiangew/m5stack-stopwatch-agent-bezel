@@ -6,7 +6,7 @@
 
 #include "RobotHomeCharacters.h"
 #include "RobotHomeImu.h"
-#include "SuperWorkspaceUi.h"
+#include "DirectionalWorkspaceUi.h"
 
 namespace robot_home {
 
@@ -22,8 +22,8 @@ struct State {
   bool charging = false;
   bool connected = false;
   bool notificationBadgeVisible = false;
-  super_workspace::PowerOverlay powerOverlay =
-      super_workspace::PowerOverlay::None;
+  directional_workspace::PowerOverlay powerOverlay =
+      directional_workspace::PowerOverlay::None;
   float powerHoldProgress = 0;
 };
 
@@ -37,7 +37,7 @@ void render(Surface& surface, const State& state) {
                   state.transitionProgress, state.imuPose, state.notificationBadgeVisible);
 
   surface.loadFont(dashboard::font_data::kSpaceMono18Vlw);
-  super_workspace::drawText(surface,
+  directional_workspace::drawText(surface,
                             state.connected ? "CONNECTED" : "OFFLINE", 233,
                             44, middle_center,
                             state.connected ? 0x8ED6 : kMuted);
@@ -62,15 +62,15 @@ void render(Surface& surface, const State& state) {
         left + 3, 417,
         std::max(1, 14 * std::min(100, state.batteryPercent) / 100), 6,
         color);
-  super_workspace::drawText(surface, battery, left + 30, 420, middle_left,
+  directional_workspace::drawText(surface, battery, left + 30, 420, middle_left,
                             color);
   surface.unloadFont();
 
-  if (state.powerOverlay != super_workspace::PowerOverlay::None) {
-    super_workspace::State overlay;
+  if (state.powerOverlay != directional_workspace::PowerOverlay::None) {
+    directional_workspace::State overlay;
     overlay.powerOverlay = state.powerOverlay;
     overlay.powerHoldProgress = state.powerHoldProgress;
-    super_workspace::drawPowerOverlay(surface, overlay);
+    directional_workspace::drawPowerOverlay(surface, overlay);
   }
 }
 
