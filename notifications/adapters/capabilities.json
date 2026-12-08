@@ -34,17 +34,6 @@
         "installed": false,
         "scope": "known complete printable ASCII operation and permission fields within detail192; all other requests delegate"
       }
-    },
-    "super": {
-      "pin": "tested lifecycle ac45e7aa; current installed 15aae8f8 requires stream revalidation",
-      "events": [
-        "native sc agent subscribe flat lifecycle"
-      ],
-      "rootVerification": "explicit targets checked against native agents list; child targets excluded",
-      "approval": "attention only; current agent answer explicitly forbids approvals",
-      "input": "attention only; ordinary question answer exists but content-minimized getter, runtime schema and request closure remain unvalidated",
-      "open": "verified Chat UI binding or application fallback",
-      "evidence": "ac45e7aa no-model ready/target_closed; current15aae8f8 help/static sources only, lifecycle not runtime verified"
     }
   }
 }

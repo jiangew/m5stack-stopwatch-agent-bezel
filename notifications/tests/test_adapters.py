@@ -11,7 +11,6 @@ import time
 
 from notifications.adapters.runtime import Publisher, RouteStore, consume_open
 from notifications.adapters.codex_notify import handle_notify, metadata_root
-from notifications.adapters.super_collector import decode_event, UnsupportedContract, SuperObserver
 
 
 def route_capacity_writer(directory, event, paused, release, result, hold_snapshot=False):
@@ -139,9 +138,9 @@ for line in sys.stdin:
         path.write_text(json.dumps({'event': retired, 'storedSession': 'old'})); path.chmod(0o600)
         records = list(RouteStore(self.directory).records())
         self.assertEqual([event['source'] for event, _ in records], ['codex'])
-        self.pub.publish('super', 's', 't', 'r', 'done', 'Done', 'Done')
+        self.pub.publish('opencode', 's', 't', 'r', 'done', 'Done', 'Done')
         self.assertFalse(path.exists(), 'retired routes must not consume capacity')
-        self.assertEqual({event['source'] for event, _ in RouteStore(self.directory).records()}, {'codex', 'super'})
+        self.assertEqual({event['source'] for event, _ in RouteStore(self.directory).records()}, {'codex', 'opencode'})
         with self.assertRaises(ValueError):
             RouteStore(self.directory).command(retired)
 
@@ -165,13 +164,17 @@ for line in sys.stdin:
         with self.assertRaises(ValueError):
             self.pub.publish('hermes', 'retired', 't', 'r', 'done', 'Done', 'Done')
 
+    def test_retired_super_publication_is_rejected(self):
+        with self.assertRaises(ValueError):
+            self.pub.publish('super', 'retired', 't', 'r', 'done', 'Done', 'Done')
+
 
 
 
 
     def test_routes_open_exact_sessions_without_approving(self):
         calls = []
-        for source, session, target in [('codex', 'root', 'root'), ('super', 'chat', 'chat')]:
+        for source, session, target in [('codex', 'root', 'root'), ('opencode', 'chat', 'chat')]:
             event = self.pub.publish(source, session, 't', 'r', 'done', 'Done', 'Turn completed', stored_session=target)
             decision = {'v': 1, 'decisionId': 'decision-' + source, 'source': source, 'sessionId': session,
                         'runId': 't', 'requestId': 'r', 'revision': 1, 'action': 'open',
@@ -179,10 +182,13 @@ for line in sys.stdin:
             (self.directory / 'decisions' / (source + '.json')).write_text(json.dumps(decision))
             (self.directory / 'decisions' / (source + '.json')).chmod(0o600)
         results = consume_open(self.directory, runner=lambda command: calls.append(command), now=1000)
-        self.assertEqual([x['status'] for x in results], ['exact-session-open-requested'] * 2)
+        # Only Codex has a verified exact-session route. OpenCode must not claim
+        # exact navigation until its deep link format is verified.
+        self.assertCountEqual([x['status'] for x in results],
+                              ['exact-session-open-requested', 'application-activation-requested'])
         self.assertEqual(len(calls), 2)
         self.assertIn(['open', 'codex://threads/root'], calls)
-        self.assertTrue(any(x[-3:] == ['chat', 'select', 'chat'] for x in calls))
+        self.assertIn(['open', '-b', 'ai.opencode.desktop'], calls)
         self.assertEqual(consume_open(self.directory, runner=lambda x: self.fail('replayed'), now=1001), [])
 
     def test_fallback_never_claims_exact_open_and_decline_not_consumed(self):
@@ -201,10 +207,10 @@ for line in sys.stdin:
     def test_unsafe_routes_and_missing_stored_id_do_not_open(self):
         self.assertRaises(ValueError, self.pub.publish, 'codex', 'bad/id', 't', 'r', 'done', 'Done', 'Done')
         calls = []
-        event = self.pub.publish('super', 'runtime', 't', 'r', 'done', 'Done', 'Done')
+        event = self.pub.publish('opencode', 'runtime', 't', 'r', 'done', 'Done', 'Done')
         command, status = RouteStore(self.directory).command(event)
         self.assertEqual(status, 'application-activation-requested')
-        self.assertEqual(command, ['open', '-b', 'engineering.super.app'])
+        self.assertEqual(command, ['open', '-b', 'ai.opencode.desktop'])
 
     def test_open_native_failure_is_reported_without_resolving_request(self):
         import subprocess
@@ -245,75 +251,12 @@ for line in sys.stdin:
         self.assertRaises(OSError, list, RouteStore(self.directory).records())
 
     def test_native_resolution_timestamp_is_strictly_later(self):
-        self.pub.publish('super', 's', 't', 'r', 'approval', 'Attention', 'Native attention')
-        self.pub.publish('super', 's', 't', 'r', 'approval', 'Attention', 'Native attention', state='resolved')
+        self.pub.publish('opencode', 's', 't', 'r', 'approval', 'Attention', 'Native attention')
+        self.pub.publish('opencode', 's', 't', 'r', 'approval', 'Attention', 'Native attention', state='resolved')
         events = self.records()
         pending = next(x for x in events if x['state'] == 'pending')
         resolved = next(x for x in events if x['state'] == 'resolved')
         self.assertGreater(resolved['createdAt'], pending['createdAt'])
-
-    def test_super_captured_native_envelope_and_multisession_terminal_outcomes(self):
-        observer = SuperObserver(self.pub, {'terminal:root': None, 'chat:other': 'chat-id'})
-        def packet(seq, type_, sid='terminal:root'):
-            return dict(sequence=seq, stable_target_id=sid, type=type_, timestamp_ms=1000, worktree_path='/private/tmp/synthetic')
-        self.assertIsNone(decode_event(dict(kind='ready', sequence=1, targets=['terminal:root'])))
-        self.assertEqual(decode_event(packet(2, 'target_closed'))['type'], 'target_closed')
-        observer.observe(packet(3, 'approval_needed'))
-        observer.observe(packet(4, 'task_complete'))
-        observer.observe(packet(5, 'errored', 'chat:other'))
-        observer.observe(packet(6, 'cancelled', 'chat:other'))
-        observer.observe(packet(7, 'task_complete', 'terminal:child'))
-        events = self.records()
-        self.assertEqual(sum(x['kind'] == 'done' for x in events), 1)
-        self.assertEqual(sum(x['kind'] == 'failed' for x in events), 2)
-        self.assertEqual(sum(x['state'] == 'resolved' for x in events), 1)
-        self.assertTrue(all(x['canDecide'] is False and 'outcome' not in x for x in events))
-        self.assertRaises(UnsupportedContract, decode_event, dict(packet(8, 'task_complete'), unexpected='data'))
-        self.assertRaises(UnsupportedContract, decode_event, dict(packet(8, 'task_complete'), sequence=True))
-
-    def test_native_sc_transport_not_a_manual_event_emitter(self):
-        fake = Path(self.temp.name).resolve() / 'synthetic-sc'
-        fake.write_text("""#!/usr/bin/env python3
-import json,sys
-if 'list' in sys.argv:
- print(json.dumps({'kind':'agents','response':{'agents':[{'stable_target_id':'terminal:root','ui':'terminal'}]}}))
-else:
- print(json.dumps({'kind':'ready','sequence':1,'targets':['terminal:root']}))
- print(json.dumps({'sequence':2,'stable_target_id':'terminal:root','type':'task_complete','timestamp_ms':1000,'worktree_path':'/private/tmp/synthetic'}))
-""")
-        fake.chmod(0o700)
-        subprocess.run([sys.executable, '-m', 'notifications.adapters.super_collector', '--directory', str(self.directory),
-                        '--sc', str(fake), '--worktree', '/private/tmp/synthetic', '--target', 'terminal:root'],
-                       check=True, capture_output=True)
-        self.assertEqual(self.records()[0]['kind'], 'done')
-        self.assertFalse(self.records()[0]['canDecide'])
-
-    def test_native_sc_batch_delivers_before_subscription_eof(self):
-        fake = Path(self.temp.name).resolve() / 'synthetic-live-sc'
-        fake.write_text("""#!/usr/bin/env python3
-import json,os,sys,time
-if 'list' in sys.argv:
- print(json.dumps({'kind':'agents','response':{'agents':[{'stable_target_id':'terminal:root','ui':'terminal'}]}}))
-else:
- frames=[{'kind':'ready','sequence':1,'targets':['terminal:root']},
- {'sequence':2,'stable_target_id':'terminal:root','type':'task_complete','timestamp_ms':1000,'worktree_path':'/private/tmp/synthetic'}]
- os.write(sys.stdout.fileno(), ('\\n'.join(json.dumps(x) for x in frames)+'\\n').encode())
- time.sleep(30)
-""")
-        fake.chmod(0o700)
-        collector = subprocess.Popen([sys.executable, '-m', 'notifications.adapters.super_collector', '--directory', str(self.directory),
-                                      '--sc', str(fake), '--worktree', '/private/tmp/synthetic', '--target', 'terminal:root'],
-                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-        try:
-            deadline = time.monotonic() + 2
-            while not self.records() and collector.poll() is None and time.monotonic() < deadline:
-                time.sleep(0.01)
-            self.assertIsNone(collector.poll(), 'subscription must remain open before EOF')
-            self.assertEqual([x['kind'] for x in self.records()], ['done'])
-        finally:
-            import signal
-            os.killpg(collector.pid, signal.SIGTERM)
-            collector.wait(timeout=5)
 
     def test_route_capacity_is_atomic_across_callback_processes(self):
         event = self.pub.publish('codex', 'root', 'turn', 'seed', 'done', 'Done', 'Turn completed')
@@ -346,36 +289,6 @@ else:
         routes.save(dict(event, detail='Updated terminal metadata'))
         self.assertEqual(len(list(routes.records())), 256, 'existing identities remain writable at capacity')
 
-    def test_native_sc_partial_frame_does_not_block_another_root(self):
-        fake = Path(self.temp.name).resolve() / 'synthetic-partial-sc'
-        fake.write_text("""#!/usr/bin/env python3
-import json,os,sys,time
-if 'list' in sys.argv:
- print(json.dumps({'kind':'agents','response':{'agents':[{'stable_target_id':s,'ui':'terminal'} for s in ['terminal:partial','terminal:complete']]}}))
-else:
- sid=sys.argv[sys.argv.index('--to')+1][3:]
- if sid=='terminal:partial': os.write(sys.stdout.fileno(), b'{"sequence":')
- else:
-  packet={'sequence':2,'stable_target_id':sid,'type':'task_complete','timestamp_ms':1000,'worktree_path':'/private/tmp/synthetic'}
-  os.write(sys.stdout.fileno(), (json.dumps(packet)+'\\n').encode())
- time.sleep(30)
-""")
-        fake.chmod(0o700)
-        collector = subprocess.Popen([sys.executable, '-m', 'notifications.adapters.super_collector', '--directory', str(self.directory),
-                                      '--sc', str(fake), '--worktree', '/private/tmp/synthetic',
-                                      '--target', 'terminal:partial', '--target', 'terminal:complete'],
-                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-        try:
-            deadline = time.monotonic() + 2
-            while not self.records() and collector.poll() is None and time.monotonic() < deadline:
-                time.sleep(0.01)
-            self.assertIsNone(collector.poll())
-            self.assertEqual([(x['sessionId'], x['kind']) for x in self.records()], [('terminal:complete', 'done')])
-        finally:
-            import signal
-            os.killpg(collector.pid, signal.SIGTERM)
-            collector.wait(timeout=5)
-
     @unittest.skipUnless(os.environ.get('TASK_NOTIFICATION_TEST_BINARY'), 'run notifications/test.sh for Swift bridge')
     def test_codex_callback_through_real_swift_queue(self):
         handle_notify({'type':'agent-turn-complete','thread-id':'root','turn-id':'t'}, self.pub, {'root'})
@@ -403,10 +316,6 @@ observer.observe(session,{type:'approval/decided',seq:3,data:{id:'native',outcom
         card = json.loads(result.stdout)
         self.assertEqual((card['src'], card['state'], card['outcome'], card['decide']), ('deepseek','resolved','allowed',False))
         self.assertEqual(list((self.directory / 'decisions').glob('*.json')), [])
-
-    def test_super_unknown_envelopes_are_explicitly_unsupported(self):
-        for packet in [{'kind': 'task_complete', 'session_id': 's'}, {'type': 'event', 'event': {'kind': 'task_complete'}}]:
-            self.assertRaises(UnsupportedContract, decode_event, packet)
 
 
 if __name__ == '__main__':

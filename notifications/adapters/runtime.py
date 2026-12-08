@@ -16,9 +16,8 @@ _spec = importlib.util.spec_from_file_location('stopwatch_notification_bridge', 
 bridge = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(bridge)
 SAFE_TARGET = re.compile(r'[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}\Z')
-SUPER_CLI = '/Applications/super.engineering.app/Contents/Resources/bin/sc-macos-aarch64'
 BUNDLES = {'codex': 'com.openai.codex', 'deepseek': 'com.deepseek.dsh',
-           'super': 'engineering.super.app'}
+           'opencode': 'ai.opencode.desktop'}
 
 
 def target(value):
@@ -201,8 +200,8 @@ class RouteStore:
                     break
         if source == 'codex':
             return ['open', 'codex://threads/' + target(event['sessionId'])], 'exact-session-open-requested'
-        if source == 'super' and stored_session:
-            return [SUPER_CLI, 'chat', 'select', target(stored_session)], 'exact-session-open-requested'
+        # OpenCode has no verified exact-session deep link yet: activation only,
+        # and the status must say so instead of claiming exact navigation.
         return ['open', '-b', BUNDLES[source]], 'application-activation-requested'
 
 
@@ -251,14 +250,8 @@ class Publisher:
 
 
 def _run_open(command):
-    result = subprocess.run(command, check=True, timeout=10, stdin=subprocess.DEVNULL,
-                            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-    if command[0] == SUPER_CLI:
-        if len(result.stdout) > 65536: raise subprocess.SubprocessError('native open result too large')
-        try: native = json.loads(result.stdout)
-        except (ValueError, TypeError): raise subprocess.SubprocessError('invalid native open result') from None
-        if not isinstance(native, dict) or native.get('kind') in (None, 'cli_error') or 'error' in native:
-            raise subprocess.SubprocessError('native open rejected')
+    subprocess.run(command, check=True, timeout=10, stdin=subprocess.DEVNULL,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def consume_open(directory, runner=None, now=None):

@@ -16,7 +16,7 @@ import time
 import uuid
 
 MAX_EVENT = 8192
-SOURCES = {'codex', 'deepseek', 'super'}
+SOURCES = {'codex', 'deepseek', 'opencode'}
 IDENTITY = ('source', 'sessionId', 'runId', 'requestId', 'revision')
 
 
