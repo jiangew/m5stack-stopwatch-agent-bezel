@@ -35,7 +35,7 @@ inline bool oneOf(const char* s,const char* a,const char* b,const char* c,const 
   return !std::strcmp(s,a)||!std::strcmp(s,b)||!std::strcmp(s,c)||!std::strcmp(s,d);
 }
 inline bool supportedSource(const char* source) {
-  return !std::strcmp(source,"codex") || !std::strcmp(source,"deepseek") || !std::strcmp(source,"super");
+  return !std::strcmp(source,"codex") || !std::strcmp(source,"deepseek") || !std::strcmp(source,"opencode");
 }
 inline unsigned utf8Length(unsigned char c){return c<0x80?1:c>=0xc2&&c<=0xdf?2:c>=0xe0&&c<=0xef?3:c>=0xf0&&c<=0xf4?4:0;}
 inline bool validUtf8(const char* data,std::size_t length){

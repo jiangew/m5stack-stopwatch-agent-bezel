@@ -80,7 +80,7 @@ void testBatteryAndLabelAreCenteredAsOneMeasuredGroup() {
   struct Case { int percent; const char* label; int textWidth; };
   const Case cases[] = {{0, "0%", 22}, {9, "9%", 22}, {78, "78%", 33},
                         {100, "100%", 44}, {-1, "--%", 33}};
-  for (auto profile : {super_workspace::Profile::Super, super_workspace::Profile::Hermes, super_workspace::Profile::Deepseek}) {
+  for (auto profile : {super_workspace::Profile::Opencode, super_workspace::Profile::Hermes, super_workspace::Profile::Deepseek}) {
     for (bool charging : {false, true}) {
       for (const auto& item : cases) {
         super_workspace::State state;
@@ -122,12 +122,12 @@ void testCircularRendererRetainsLabelsAndPalette() {
   assert(contains("HERMES") && contains("OPEN") && contains("CYCLE"));
   assert(!contains("NEW") && !contains("PROJECT"));
   assert(contains("OFFLINE") && contains("--%"));
-  assert(!contains("BACK") && !contains("TAB"));
+  assert(!contains("BACK") && !contains("PANEL"));
 }
 
 void testPendingProfilesShowPromptWithoutLosingConnectionOrBattery() {
   using namespace super_workspace;
-  for (auto profile : {Profile::Super, Profile::Deepseek, Profile::Hermes})
+  for (auto profile : {Profile::Opencode, Profile::Deepseek, Profile::Hermes})
   for (auto item : {std::make_pair(HermesPresentation::Idle, "TAP TO OPEN"),
                     std::make_pair(HermesPresentation::Opening, "OPENING"),
                     std::make_pair(HermesPresentation::Error, "TAP TO RETRY")}) {
@@ -142,7 +142,7 @@ void testPendingProfilesShowPromptWithoutLosingConnectionOrBattery() {
       return std::find(surface.texts.begin(), surface.texts.end(), text) != surface.texts.end();
     };
     const char* title = profile == Profile::Deepseek ? "DSH"
-        : profile == Profile::Hermes ? "HERMES" : "SUPER";
+        : profile == Profile::Hermes ? "HERMES" : "OPENCODE";
     assert(has(title) && has(item.second) && has("CONNECTED") && has("100%"));
     for (std::size_t i=0;i<4;++i)
       assert(surface.circles[i*2+1][3] == (i==3 ? state.borderColors[i] : kMuted));
@@ -190,7 +190,7 @@ void assertPoint(super_workspace::Point actual, int expectedX,
 void testDirectionalGeometryAndPalette() {
   using touch_gesture::Direction;
 
-  assert(std::strcmp(super_workspace::kTitle, "SUPER") == 0);
+  assert(std::strcmp(super_workspace::kTitle, "OPENCODE") == 0);
   static_assert(super_workspace::kWidth == 466);
   static_assert(super_workspace::kHeight == 466);
   static_assert(super_workspace::kBackground == 0x0000);
@@ -246,7 +246,7 @@ void testDeepseekSharesFourDirectionalControls() {
   assert(has("DSH") && !has("DeepSeek") && !has("Deepseek") && !has("DEEPSEEK"));
   assert(has("CYCLE") && has("OFFLINE") && has("--%"));
   assert(has("PREV") && has("NEXT") && has("VIEW"));
-  assert(!has("TAB") && !has("OPEN"));
+  assert(!has("PANEL") && !has("OPEN"));
   assert(surface.circles.size() == 10);
   for (std::size_t i = 0; i < 4; ++i)
     assert(surface.circles[i * 2 + 1][3] == state.borderColors[i]);
@@ -254,7 +254,7 @@ void testDeepseekSharesFourDirectionalControls() {
 
 void testTitlesShareFontAndFitMeasuredInterior() {
   using namespace super_workspace;
-  for (auto profile : {Profile::Super, Profile::Hermes, Profile::Deepseek}) {
+  for (auto profile : {Profile::Opencode, Profile::Hermes, Profile::Deepseek}) {
     for (auto presentation : {HermesPresentation::Active, HermesPresentation::Idle,
                               HermesPresentation::Opening, HermesPresentation::Error}) {
       State state;
@@ -280,7 +280,15 @@ void testTitlesShareFontAndFitMeasuredInterior() {
       if (profile == Profile::Deepseek) {
         assert(title.text == "DSH" && title.text.size() == 3);
       }
-      assert(title.size == 1.0f);
+      if (profile == Profile::Opencode) {
+        // OPENCODE is wider than the 178px interior in the shared 46px font.
+        // The renderer shrinks it proportionally and keeps it centred; it
+        // must never drop below a readable size or leave the interior.
+        assert(title.text == "OPENCODE");
+        assert(title.size < 1.0f && title.size >= 0.75f);
+      } else {
+        assert(title.size == 1.0f);
+      }
       assert(!surface.fontLoaded);
     }
   }

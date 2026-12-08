@@ -29,7 +29,7 @@ fixture=<<~CPP
     canvas.preparePortraits(Character::BumblebeeFullbody);
     const auto decoded=Sprite::decodes;
     for(int cycle=0;cycle<20;++cycle){
-      state.workspaceMode=workspace_mode::Mode::Super;cleanup(canvas,false);
+      state.workspaceMode=workspace_mode::Mode::Opencode;cleanup(canvas,false);
       assert(Sprite::live==13); // optional action buffers are released
       state.workspaceMode=workspace_mode::Mode::Home;
       canvas.preparePortraits(Character::Bumblebee);
@@ -37,7 +37,7 @@ fixture=<<~CPP
       draw(canvas,character_art::assetFor(Character::Bumblebee));
       assert(Sprite::drawn==character_art::assetFor(Character::Bumblebee).bytes);
     }
-    deskSleeping=true;state.workspaceMode=workspace_mode::Mode::Super;
+    deskSleeping=true;state.workspaceMode=workspace_mode::Mode::Opencode;
     cleanup(canvas,false);assert(Sprite::live==0);
     deskSleeping=false;state.workspaceMode=workspace_mode::Mode::Home;
     canvas.preparePortraits();

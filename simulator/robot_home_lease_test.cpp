@@ -22,22 +22,22 @@ int main() {
   }
   Lease lease(Mode::Home);
   assert(lease.mode() == Mode::Home && lease.needsHomeSync());
-  assert(!lease.apply(Command::Super, 1, 0));
+  assert(!lease.apply(Command::Opencode, 1, 0));
   assert(!lease.apply(Command::Home, 1, 1));
   assert(lease.hostReady() && !lease.needsHomeSync());
-  assert(!lease.apply(Command::Super, 2, 2));
+  assert(!lease.apply(Command::Opencode, 2, 2));
   assert(lease.apply(Command::CodexLeased, 1, 3));
   assert(!lease.apply(Command::CodexLeased, 1, 4));
   assert(!lease.expire(15003));
   assert(lease.expire(15004) && lease.mode() == Mode::Home);
   assert(!lease.hostReady() && lease.needsHomeSync());
-  assert(!lease.apply(Command::Super, 1, 15005));
+  assert(!lease.apply(Command::Opencode, 1, 15005));
   lease.apply(Command::Home, 1, 15006);
   assert(lease.apply(Command::Hermes, 1, 15007));
   assert(!lease.disconnect(2));
   assert(lease.disconnect(1) && lease.mode() == Mode::Home);
   lease.apply(Command::Home, 3, 0xfffffff0u);
-  lease.apply(Command::Super, 3, 0xfffffff0u);
+  lease.apply(Command::Opencode, 3, 0xfffffff0u);
   assert(!lease.expire(14983));
   assert(lease.expire(14984));
   lease.apply(Command::Home, 3, 15000);
@@ -47,6 +47,6 @@ int main() {
   assert(legacy.mode() == Mode::Codex);
   assert(!legacy.apply(Command::Home, 1, 0));
   assert(!legacy.apply(Command::CodexLeased, 1, 0));
-  assert(legacy.apply(Command::Super, 1, 0));
+  assert(legacy.apply(Command::Opencode, 1, 0));
   assert(legacy.apply(Command::Codex, 2, 1));
 }

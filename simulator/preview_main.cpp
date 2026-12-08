@@ -79,7 +79,7 @@ super_workspace::State superPreviewState(const char* scenario) {
   if (hermes) state.profile = super_workspace::Profile::Hermes;
   const bool deepseek = std::strncmp(scenario, "deepseek", 8) == 0;
   if (deepseek) state.profile = super_workspace::Profile::Deepseek;
-  const char* suffix = scenario + (deepseek ? 8 : (hermes ? 6 : 5));
+  const char* suffix = scenario + (deepseek || std::strncmp(scenario, "opencode", 8) == 0 ? 8 : (hermes ? 6 : 5));
   if (std::strcmp(suffix, "-idle") == 0) state.hermesPresentation = super_workspace::HermesPresentation::Idle;
   if (std::strcmp(suffix, "-opening") == 0) state.hermesPresentation = super_workspace::HermesPresentation::Opening;
   if (std::strcmp(suffix, "-error") == 0) state.hermesPresentation = super_workspace::HermesPresentation::Error;
@@ -128,11 +128,11 @@ bool validScenario(const char* scenario) {
   for (const char* name : {"home-offline","home-charging","home-unknown","home-low","home-power-hold"})
     if (std::strcmp(scenario,name)==0) return true;
   const bool hermes = std::strncmp(scenario, "hermes", 6) == 0;
-  const bool super = std::strncmp(scenario, "super", 5) == 0;
+  const bool opencode = std::strncmp(scenario, "opencode", 8) == 0;
   const bool deepseek = std::strncmp(scenario, "deepseek", 8) == 0;
   const bool codex = std::strncmp(scenario, "codex", 5) == 0;
-  if (hermes || super || deepseek || codex) {
-    const char* suffix = scenario + (deepseek ? 8 : (hermes ? 6 : 5));
+  if (hermes || opencode || deepseek || codex) {
+    const char* suffix = scenario + (deepseek || opencode ? 8 : (hermes ? 6 : 5));
     if (std::strcmp(suffix, "-idle") == 0 ||
         std::strcmp(suffix, "-opening") == 0 ||
         std::strcmp(suffix, "-error") == 0) return true;
@@ -154,11 +154,11 @@ bool validScenario(const char* scenario) {
          std::strcmp(scenario, "ble") == 0 ||
          std::strcmp(scenario, "live-stale") == 0 ||
          std::strcmp(scenario, "offline") == 0 ||
-         std::strcmp(scenario, "super") == 0 ||
-         std::strcmp(scenario, "super-active-right") == 0 ||
-         std::strcmp(scenario, "super-offline") == 0 ||
-         std::strcmp(scenario, "super-charging") == 0 ||
-         std::strcmp(scenario, "super-power-hold") == 0 ||
+         std::strcmp(scenario, "opencode") == 0 ||
+         std::strcmp(scenario, "opencode-active-right") == 0 ||
+         std::strcmp(scenario, "opencode-offline") == 0 ||
+         std::strcmp(scenario, "opencode-charging") == 0 ||
+         std::strcmp(scenario, "opencode-power-hold") == 0 ||
          std::strcmp(scenario, "power-hold") == 0 ||
          std::strcmp(scenario, "power-off") == 0;
 }
@@ -239,8 +239,8 @@ int main(int argc, char** argv) {
   if (!validScenario(scenario)) {
     std::fprintf(stderr,
                  "Unknown scenario '%s' (use live, ble, live-stale, offline, "
-                 "power-hold, power-off; codex/super/hermes/deepseek accept "
-                 "-idle/-opening/-error; super/hermes/deepseek also accept "
+                 "power-hold, power-off; codex/opencode/hermes/deepseek accept "
+                 "-idle/-opening/-error; opencode/hermes/deepseek also accept "
                  "-active-up/-right/-down/-left, -offline, -charging, "
                  "-power-hold, -unknown-battery, -colors, -battery-0/-9/-100; "
                  "live also accepts -charging, -unknown-battery, -battery-0/-9/-100)\n",
@@ -264,7 +264,7 @@ int main(int argc, char** argv) {
       std::strcpy(c.detail,"Choose one delivery format for the current synthetic task.");
       std::strcpy(c.options[0],"Markdown");std::strcpy(c.options[1],"HTML");std::strcpy(c.options[2],"Both");
     }
-    if(std::strstr(scenario,"done")){std::strcpy(c.src,"super");std::strcpy(c.kind,"done");std::strcpy(c.state,"resolved");c.decide=false;c.alert=1;}
+    if(std::strstr(scenario,"done")){std::strcpy(c.src,"opencode");std::strcpy(c.kind,"done");std::strcpy(c.state,"resolved");c.decide=false;c.alert=1;}
     const bool inbox=std::strstr(scenario,"inbox")!=nullptr;
     const bool badge=std::strncmp(scenario,"notification-badge",18)==0;
     if(badge&&std::strstr(scenario,"-64"))c.count=64;
@@ -361,7 +361,7 @@ int main(int argc, char** argv) {
     if(std::strcmp(scenario,"home-low")==0)state.batteryPercent=9;
     if(std::strcmp(scenario,"home-power-hold")==0){state.powerOverlay=super_workspace::PowerOverlay::HoldToPowerOff;state.powerHoldProgress=.5f;}
     robot_home::render(framebuffer,state);
-  } else if (std::strncmp(scenario, "super", 5) == 0 ||
+  } else if (std::strncmp(scenario, "opencode", 8) == 0 ||
       std::strncmp(scenario, "hermes", 6) == 0 ||
       std::strncmp(scenario, "deepseek", 8) == 0) {
     super_workspace::render(framebuffer, superPreviewState(scenario));

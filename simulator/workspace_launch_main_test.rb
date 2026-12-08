@@ -39,9 +39,9 @@ fixture = <<~CPP
   struct { Mode workspaceMode=Mode::Home; bool workspaceHostReady=true,connected=true; } state;
   namespace dashboard {enum class PowerOverlay{None}; bool sendAtPoint(int x,int y){return workspace_input::inCenter(x,y);}}
   namespace super_workspace {
-    enum class Profile{Super,Hermes,Deepseek};
+    enum class Profile{Opencode,Hermes,Deepseek};
     enum class HermesPresentation{Active,Idle,Opening,Error};
-    struct State {Profile profile=Profile::Super;HermesPresentation hermesPresentation=HermesPresentation::Active;
+    struct State {Profile profile=Profile::Opencode;HermesPresentation hermesPresentation=HermesPresentation::Active;
       int borderColors=0,batteryPercent=0,powerOverlay=0;bool charging=false,connected=false;
       Direction swipeDirection=Direction::None;float powerHoldProgress=0;};
   }
@@ -128,7 +128,7 @@ fixture = <<~CPP
 
     for(auto mode:{Mode::CodexIdle,Mode::CodexOpening,Mode::CodexError,
         Mode::DeepseekIdle,Mode::DeepseekOpening,Mode::DeepseekError,
-        Mode::SuperIdle,Mode::SuperOpening,Mode::SuperError,
+        Mode::OpencodeIdle,Mode::OpencodeOpening,Mode::OpencodeError,
         Mode::HermesIdle,Mode::HermesOpening,Mode::HermesError}){
       reset(mode);assert(directionalWorkspaceActive());
       // Only the three directional UIs use this mapping; Codex pending keeps
@@ -136,7 +136,7 @@ fixture = <<~CPP
       if (!workspace_mode::isCodex(mode)) {
         const auto ui=superWorkspaceState();
         assert(ui.profile==(workspace_mode::isDeepseek(mode)?super_workspace::Profile::Deepseek:
-            workspace_mode::isHermes(mode)?super_workspace::Profile::Hermes:super_workspace::Profile::Super));
+            workspace_mode::isHermes(mode)?super_workspace::Profile::Hermes:super_workspace::Profile::Opencode));
         assert(ui.hermesPresentation==(workspace_mode::isIdle(mode)?super_workspace::HermesPresentation::Idle:
             workspace_mode::isOpening(mode)?super_workspace::HermesPresentation::Opening:super_workspace::HermesPresentation::Error));
       }
@@ -157,7 +157,7 @@ fixture = <<~CPP
       state.workspaceMode=Mode::Codex;sendSwipeRelease();assert(messages.size()==2);
       assert(messages[1].find("host.workspace_navigation")!=std::string::npos);
     }
-    for(auto mode:{Mode::Deepseek,Mode::Super,Mode::Hermes}){reset(mode);tap();assert(messages.empty());}
+    for(auto mode:{Mode::Deepseek,Mode::Opencode,Mode::Hermes}){reset(mode);tap();assert(messages.empty());}
     reset(Mode::Codex);assert(!directionalWorkspaceActive());tap();assert(sendCommits==1&&messages.empty());
     reset(Mode::Codex);tap(50,233);assert(agentCommits==1);
     reset(Mode::Codex);M5.BtnA.pressed=M5.BtnB.pressed=true;buttons();

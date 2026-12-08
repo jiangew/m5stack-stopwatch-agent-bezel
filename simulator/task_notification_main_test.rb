@@ -85,7 +85,7 @@ fixture=<<~CPP
      now+=task_notification::kToastMs;handleTaskNotifications();
      touch={};++now;assert(!handleTaskNotifications());
      // The invisible Home entry must not intercept any Agent desktop touch.
-     for(unsigned mode=0;mode<=static_cast<unsigned>(workspace_mode::Mode::SuperError);++mode){
+     for(unsigned mode=0;mode<=static_cast<unsigned>(workspace_mode::Mode::OpencodeError);++mode){
        const auto workspace=static_cast<workspace_mode::Mode>(mode);
        if(workspace==workspace_mode::Mode::Home)continue;
        state.workspaceMode=workspace;
@@ -98,7 +98,7 @@ fixture=<<~CPP
      // while retaining ownership of that press through release.
      state.workspaceMode=workspace_mode::Mode::Home;
      touch.down=true;touch.held=true;touch.x=378;touch.y=233;++now;assert(handleTaskNotifications());
-     state.workspaceMode=workspace_mode::Mode::Super;
+     state.workspaceMode=workspace_mode::Mode::Opencode;
      touch.down=false;touch.held=false;touch.up=true;++now;assert(handleTaskNotifications());
      assert(!taskNotificationUi.visible());touch={};++now;assert(!handleTaskNotifications());
      state.workspaceMode=workspace_mode::Mode::Home;

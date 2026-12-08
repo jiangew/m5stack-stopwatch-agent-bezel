@@ -105,14 +105,14 @@ template<class Surface> void badge(Surface& s,const Controller& ui){
 inline const char* sourceName(const char* source){
   if(!std::strcmp(source,"codex"))return "Codex";
   if(!std::strcmp(source,"deepseek"))return "DSH";
-  if(!std::strcmp(source,"super"))return "Super";
+  if(!std::strcmp(source,"opencode"))return "OpenCode";
   return source;
 }
 // Only canonicalize known generated labels; task content remains verbatim.
 inline const char* displayTitle(const Card& card){
-  if(!std::strcmp(card.src,"super")){
-    if(!std::strcmp(card.title,"SUPER task"))return "Super task";
-    if(!std::strcmp(card.title,"SUPER needs input"))return "Super needs input";
+  if(!std::strcmp(card.src,"opencode")){
+    if(!std::strcmp(card.title,"OPENCODE task"))return "OpenCode task";
+    if(!std::strcmp(card.title,"OPENCODE needs input"))return "OpenCode needs input";
   }
   return card.title;
 }

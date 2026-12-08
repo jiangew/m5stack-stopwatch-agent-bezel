@@ -124,14 +124,14 @@ int main(){
   canvas.strings.clear();ui.disconnect();task_notification::render(canvas,ui,150);
   joined.clear();for(auto& s:canvas.strings)joined+=s;
   assert(joined.find("ALLOW ONCE")==std::string::npos);assert(joined.find("OFFLINE")!=std::string::npos);
-  for(const auto& item:std::vector<std::pair<const char*,const char*>>{{"codex","Codex"},{"deepseek","DSH"},{"super","Super"}}){
-    Card named=c;std::strcpy(named.src,item.first);std::strcpy(named.title,"SUPER task");
+  for(const auto& item:std::vector<std::pair<const char*,const char*>>{{"codex","Codex"},{"deepseek","DSH"},{"opencode","OpenCode"}}){
+    Card named=c;std::strcpy(named.src,item.first);std::strcpy(named.title,"OPENCODE task");
     Controller names;names.receive(named,100);names.openInbox(110);
     Canvas frame;render(frame,names,120);
     assert(frame.texts[0].value.find(item.second)==0);
     for(const auto& text:frame.texts)assert(!text.value.empty()&&text.value!="Model A");
-    assert(std::strcmp(names.card().title,"SUPER task")==0);
-    if(!std::strcmp(item.first,"super"))assert(frame.strings[1]=="Super task");
+    assert(std::strcmp(names.card().title,"OPENCODE task")==0);
+    if(!std::strcmp(item.first,"opencode"))assert(frame.strings[1]=="OpenCode task");
   }
   Card modeled=c;std::strcpy(modeled.model,"actual-model-version");
   Controller modelRow;modelRow.receive(modeled,100);modelRow.openInbox(110);
@@ -192,7 +192,7 @@ int main(){
     model.model[0]=0;Controller unknownUi;unknownUi.receive(model,200);unknownUi.openInbox(210);Canvas missing;render(missing,unknownUi,220);
     assert(missing.texts[1].value=="模型未提供 / 14:32");
   }
-  Card wide=rich;std::strcpy(wide.src,"super");std::strcpy(wide.project,"abcdefghijklmnopqrstuvwxyz123456");
+  Card wide=rich;std::strcpy(wide.src,"opencode");std::strcpy(wide.project,"abcdefghijklmnopqrstuvwxyz123456");
   Controller wideUi;wideUi.receive(wide,200);wideUi.openInbox(210);Canvas wideFrame;render(wideFrame,wideUi,220);
   const auto& context=wideFrame.texts[1];assert(context.y==92&&wideFrame.textWidth(context.value.c_str())<=360);
   assert(context.value.find("...")!=std::string::npos&&context.value.find("14:32")!=std::string::npos);

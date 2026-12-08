@@ -632,7 +632,7 @@ super_workspace::State superWorkspaceState() {
   ui.profile = workspace_mode::isDeepseek(state.workspaceMode)
                    ? super_workspace::Profile::Deepseek
                    : workspace_mode::isHermes(state.workspaceMode)
-                   ? super_workspace::Profile::Hermes : super_workspace::Profile::Super;
+                   ? super_workspace::Profile::Hermes : super_workspace::Profile::Opencode;
   // Retain the presentation field name for source compatibility; the three
   // directional profiles share its launch state. Codex always uses dashboard.
   if (workspace_mode::isIdle(state.workspaceMode))
@@ -1263,7 +1263,7 @@ void handleWorkspaceModeTransition(workspace_mode::Mode previous,
   Serial.printf("WORKSPACE mode=%s\n",
                 workspace_mode::isHermes(next) ? "hermes" :
                 workspace_mode::isDeepseek(next) ? "deepseek" :
-                workspace_mode::isSuper(next) ? "super" :
+                workspace_mode::isOpencode(next) ? "opencode" :
                 next == workspace_mode::Mode::Home ? "home" : "codex");
 }
 #endif

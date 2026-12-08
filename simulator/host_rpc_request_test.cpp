@@ -33,7 +33,7 @@ int main() {
   assert(classify(R"({"method":"host.focused_app","id":6})") ==
          Method::HostFocusedApp);
   assert(classify(
-             R"({"method":"host.workspace_mode","params":{"mode":"super","ttl_ms":15000},"id":7})") ==
+             R"({"method":"host.workspace_mode","params":{"mode":"opencode","ttl_ms":15000},"id":7})") ==
          Method::WorkspaceMode);
 
   // Once the exact method is recognized, parameter validation belongs to the

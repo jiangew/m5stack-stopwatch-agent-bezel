@@ -29,7 +29,7 @@ constexpr std::uint16_t kConnected = kCenterBorder;
 constexpr std::uint16_t kWarning = 0xFDA9;
 constexpr std::uint16_t kDanger = 0xFAED;
 
-constexpr const char* kTitle = "SUPER";
+constexpr const char* kTitle = "OPENCODE";
 constexpr int kOutlineWidth = 5;
 
 enum class PowerOverlay : std::uint8_t {
@@ -67,16 +67,16 @@ constexpr int kDialY = 237;
 constexpr int kDialRadius = 104;
 static constexpr std::array<DirectionalControl, 4> kDirectionalControls = {{
     {touch_gesture::Direction::Up, "PREV", {233, 72}},
-    {touch_gesture::Direction::Right, "TAB", {398, 237}},
+    {touch_gesture::Direction::Right, "PANEL", {398, 237}},
     {touch_gesture::Direction::Down, "NEXT", {233, 402}},
     {touch_gesture::Direction::Left, "CYCLE", {68, 237}},
 }};
 
-enum class Profile : std::uint8_t { Super, Hermes, Deepseek };
+enum class Profile : std::uint8_t { Opencode, Hermes, Deepseek };
 enum class HermesPresentation : std::uint8_t { Active, Idle, Opening, Error };
 
 struct State {
-  Profile profile = Profile::Super;
+  Profile profile = Profile::Opencode;
   HermesPresentation hermesPresentation = HermesPresentation::Active;
   workspace_palette::Colors borderColors = workspace_palette::kInitialColors;
   std::int8_t batteryPercent = -1;

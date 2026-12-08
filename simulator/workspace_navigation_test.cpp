@@ -32,7 +32,7 @@ int main() {
   }
   {Gesture home;Event event{};assert(home.begin(Mode::Home,Direction::Left,event));
    assert(json(event)=="{\"method\":\"host.workspace_navigation\",\"params\":{\"workspace\":\"home\",\"direction\":\"left\",\"phase\":\"press\"}}");}
-  for (auto mode : {Mode::Codex, Mode::Deepseek, Mode::Super, Mode::Hermes}) {
+  for (auto mode : {Mode::Codex, Mode::Deepseek, Mode::Opencode, Mode::Hermes}) {
     for (auto direction : {Direction::Up, Direction::Down, Direction::Left,
                            Direction::Right}) {
       Gesture gesture;
@@ -60,7 +60,7 @@ int main() {
         assert(up.find("v.oai.rad") == std::string::npos);
         assert(down.find("\"phase\":\"press\"") != std::string::npos);
         assert(up.find("\"phase\":\"release\"") != std::string::npos);
-        assert(down.find(mode == Mode::Deepseek ? "\"workspace\":\"deepseek\"" : mode == Mode::Super ? "\"workspace\":\"super\"" :
+        assert(down.find(mode == Mode::Deepseek ? "\"workspace\":\"deepseek\"" : mode == Mode::Opencode ? "\"workspace\":\"opencode\"" :
                          "\"workspace\":\"hermes\"") != std::string::npos);
       }
       assert(gesture.begin(mode, direction, press));
@@ -72,7 +72,7 @@ int main() {
   }
   for (auto mode : {Mode::CodexIdle, Mode::CodexOpening, Mode::CodexError,
        Mode::DeepseekIdle, Mode::DeepseekOpening, Mode::DeepseekError,
-       Mode::SuperIdle, Mode::SuperOpening, Mode::SuperError,
+       Mode::OpencodeIdle, Mode::OpencodeOpening, Mode::OpencodeError,
        Mode::HermesIdle, Mode::HermesOpening, Mode::HermesError}) {
     Gesture gesture; Event event{}, release{};
     for (auto direction : {Direction::Up, Direction::Down, Direction::Right})
@@ -80,7 +80,7 @@ int main() {
     assert(gesture.begin(mode, Direction::Left, event));
     const char* profile = workspace_mode::isCodex(mode) ? "codex" :
         workspace_mode::isDeepseek(mode) ? "deepseek" :
-        workspace_mode::isSuper(mode) ? "super" : "hermes";
+        workspace_mode::isOpencode(mode) ? "opencode" : "hermes";
     assert(json(event) == std::string("{\"method\":\"host.workspace_navigation\",\"params\":{\"workspace\":\"") + profile + "\",\"direction\":\"left\",\"phase\":\"press\"}}");
     assert(!gesture.begin(Mode::Codex, Direction::Right, release));
     assert(gesture.end(release));

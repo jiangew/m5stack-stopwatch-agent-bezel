@@ -106,7 +106,7 @@ fixture = <<~CPP
     canvas.setColorDepth(16);assert(canvas.createSprite(466,466));
     state.workspaceMode=Mode::Home;drawScreen();
     const unsigned warmDecodes=CountingPortrait::decodes;
-    for(auto page:{Mode::CodexIdle,Mode::DeepseekIdle,Mode::SuperIdle}) {
+    for(auto page:{Mode::CodexIdle,Mode::DeepseekIdle,Mode::OpencodeIdle}) {
       state.workspaceMode=page;drawScreen();
       state.workspaceMode=Mode::Home;drawScreen();
       assert(CountingPortrait::decodes==warmDecodes); // real drawScreen must retain idle pixels
@@ -190,7 +190,7 @@ fixture = <<~CPP
       }
     }
   #if defined(CODEX_STOPWATCH_USB_MIC)
-    for(auto mode:{Mode::Super,Mode::SuperIdle,Mode::SuperOpening,Mode::SuperError,
+    for(auto mode:{Mode::Opencode,Mode::OpencodeIdle,Mode::OpencodeOpening,Mode::OpencodeError,
                    Mode::Hermes,Mode::HermesIdle,Mode::HermesOpening,Mode::HermesError,
                    Mode::Deepseek,Mode::DeepseekIdle,Mode::DeepseekOpening,Mode::DeepseekError}) {
       state.workspaceMode=mode;

@@ -12,14 +12,14 @@ constexpr std::uint32_t kLeaseMs = 15000;
 
 // Append values to preserve the existing firmware enum ordinals.
 enum class Mode : std::uint8_t {
-  Codex, Super, Hermes, HermesIdle, HermesOpening, HermesError, Home, Deepseek,
+  Codex, Opencode, Hermes, HermesIdle, HermesOpening, HermesError, Home, Deepseek,
   CodexIdle, CodexOpening, CodexError, DeepseekIdle, DeepseekOpening,
-  DeepseekError, SuperIdle, SuperOpening, SuperError
+  DeepseekError, OpencodeIdle, OpencodeOpening, OpencodeError
 };
 enum class Command : std::uint8_t {
-  Invalid, Codex, Super, Hermes, HermesIdle, HermesOpening, HermesError, Home,
+  Invalid, Codex, Opencode, Hermes, HermesIdle, HermesOpening, HermesError, Home,
   CodexLeased, Deepseek, CodexIdle, CodexOpening, CodexError, DeepseekIdle,
-  DeepseekOpening, DeepseekError, SuperIdle, SuperOpening, SuperError
+  DeepseekOpening, DeepseekError, OpencodeIdle, OpencodeOpening, OpencodeError
 };
 
 constexpr bool isCodex(Mode mode) {
@@ -32,24 +32,24 @@ constexpr bool isDeepseek(Mode mode) {
          mode == Mode::DeepseekOpening || mode == Mode::DeepseekError;
 }
 
-constexpr bool isSuper(Mode mode) {
-  return mode == Mode::Super || mode == Mode::SuperIdle ||
-         mode == Mode::SuperOpening || mode == Mode::SuperError;
+constexpr bool isOpencode(Mode mode) {
+  return mode == Mode::Opencode || mode == Mode::OpencodeIdle ||
+         mode == Mode::OpencodeOpening || mode == Mode::OpencodeError;
 }
 
 constexpr bool isIdle(Mode mode) {
   return mode == Mode::CodexIdle || mode == Mode::DeepseekIdle ||
-         mode == Mode::SuperIdle || mode == Mode::HermesIdle;
+         mode == Mode::OpencodeIdle || mode == Mode::HermesIdle;
 }
 
 constexpr bool isOpening(Mode mode) {
   return mode == Mode::CodexOpening || mode == Mode::DeepseekOpening ||
-         mode == Mode::SuperOpening || mode == Mode::HermesOpening;
+         mode == Mode::OpencodeOpening || mode == Mode::HermesOpening;
 }
 
 constexpr bool isError(Mode mode) {
   return mode == Mode::CodexError || mode == Mode::DeepseekError ||
-         mode == Mode::SuperError || mode == Mode::HermesError;
+         mode == Mode::OpencodeError || mode == Mode::HermesError;
 }
 
 constexpr bool awaitingLaunch(Mode mode) {
@@ -70,7 +70,7 @@ constexpr bool awaitingHermes(Mode mode) {
 }
 
 constexpr bool isDirectional(Mode mode) {
-  return isDeepseek(mode) || isSuper(mode) || isHermes(mode) ||
+  return isDeepseek(mode) || isOpencode(mode) || isHermes(mode) ||
          awaitingLaunch(mode);
 }
 
@@ -89,11 +89,11 @@ inline Command parse(JsonObjectConst params) {
   }
   const bool codex = std::strcmp(mode, "codex") == 0;
   const bool deepseek = std::strcmp(mode, "deepseek") == 0;
-  const bool super = std::strcmp(mode, "super") == 0;
+  const bool opencode = std::strcmp(mode, "opencode") == 0;
   const bool hermes = std::strcmp(mode, "hermes") == 0;
   const bool hasState = params.containsKey("state");
   if (codex && params.size() == 1) return Command::Codex;
-  if ((!codex && !deepseek && !super && !hermes) ||
+  if ((!codex && !deepseek && !opencode && !hermes) ||
       params.size() != (hasState ? 3u : 2u)) {
     return Command::Invalid;
   }
@@ -107,17 +107,17 @@ inline Command parse(JsonObjectConst params) {
     const char* state = params["state"].as<const char*>();
     if (std::strcmp(state, "idle") == 0)
       return codex ? Command::CodexIdle : deepseek ? Command::DeepseekIdle :
-             super ? Command::SuperIdle : Command::HermesIdle;
+             opencode ? Command::OpencodeIdle : Command::HermesIdle;
     if (std::strcmp(state, "opening") == 0)
       return codex ? Command::CodexOpening : deepseek ? Command::DeepseekOpening :
-             super ? Command::SuperOpening : Command::HermesOpening;
+             opencode ? Command::OpencodeOpening : Command::HermesOpening;
     if (std::strcmp(state, "error") == 0)
       return codex ? Command::CodexError : deepseek ? Command::DeepseekError :
-             super ? Command::SuperError : Command::HermesError;
+             opencode ? Command::OpencodeError : Command::HermesError;
     return Command::Invalid;
   }
   return codex ? Command::CodexLeased : deepseek ? Command::Deepseek :
-         super ? Command::Super : Command::Hermes;
+         opencode ? Command::Opencode : Command::Hermes;
 }
 
 class Lease {
@@ -147,7 +147,7 @@ class Lease {
       case Command::Codex:
       case Command::CodexLeased: requested = Mode::Codex; break;
       case Command::Deepseek: requested = Mode::Deepseek; break;
-      case Command::Super: requested = Mode::Super; break;
+      case Command::Opencode: requested = Mode::Opencode; break;
       case Command::HermesIdle: requested = Mode::HermesIdle; break;
       case Command::HermesOpening: requested = Mode::HermesOpening; break;
       case Command::HermesError: requested = Mode::HermesError; break;
@@ -157,9 +157,9 @@ class Lease {
       case Command::DeepseekIdle: requested = Mode::DeepseekIdle; break;
       case Command::DeepseekOpening: requested = Mode::DeepseekOpening; break;
       case Command::DeepseekError: requested = Mode::DeepseekError; break;
-      case Command::SuperIdle: requested = Mode::SuperIdle; break;
-      case Command::SuperOpening: requested = Mode::SuperOpening; break;
-      case Command::SuperError: requested = Mode::SuperError; break;
+      case Command::OpencodeIdle: requested = Mode::OpencodeIdle; break;
+      case Command::OpencodeOpening: requested = Mode::OpencodeOpening; break;
+      case Command::OpencodeError: requested = Mode::OpencodeError; break;
       default: break;
     }
     const bool changed = mode_ != requested;

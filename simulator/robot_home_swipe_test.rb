@@ -112,7 +112,7 @@ fixture = <<~CPP
     assert(sent==1&&haptics==1); // left remains the workspace cycle
     for(auto mode:{workspace_mode::Mode::CodexIdle,workspace_mode::Mode::CodexOpening,workspace_mode::Mode::CodexError,
         workspace_mode::Mode::DeepseekIdle,workspace_mode::Mode::DeepseekOpening,workspace_mode::Mode::DeepseekError,
-        workspace_mode::Mode::SuperIdle,workspace_mode::Mode::SuperOpening,workspace_mode::Mode::SuperError,
+        workspace_mode::Mode::OpencodeIdle,workspace_mode::Mode::OpencodeOpening,workspace_mode::Mode::OpencodeError,
         workspace_mode::Mode::HermesIdle,workspace_mode::Mode::HermesOpening,workspace_mode::Mode::HermesError}){
       state.workspaceMode=mode;
       for(const auto xy:{std::pair<int,int>{200,140},{200,260},{260,200}}){

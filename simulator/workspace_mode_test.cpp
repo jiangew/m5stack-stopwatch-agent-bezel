@@ -32,18 +32,18 @@ void testHermesLeaseAndStrictParameters() {
       R"({"mode":"hermes","ttl_ms":15000,"extra":1})"};
   for (const auto* json : invalid) assert(parseParams(json) == Command::Invalid);
   Lease lease;
-  assert(lease.apply(Command::Super, 7, 0));
+  assert(lease.apply(Command::Opencode, 7, 0));
   assert(!lease.apply(hermes, 8, 1));
-  assert(lease.mode() == Mode::Super);
+  assert(lease.mode() == Mode::Opencode);
   assert(lease.apply(hermes, 7, 100));
-  assert(lease.mode() != Mode::Super && lease.mode() != Mode::Codex);
-  assert(!lease.apply(Command::Super, 8, 1000));
+  assert(lease.mode() != Mode::Opencode && lease.mode() != Mode::Codex);
+  assert(!lease.apply(Command::Opencode, 8, 1000));
   assert(!lease.apply(hermes, 7, 2000));
   assert(!lease.disconnect(8));
   assert(!lease.expire(16999));
   assert(lease.expire(17000));
   assert(lease.apply(hermes, 8, 18000));
-  assert(lease.apply(Command::Super, 8, 18001));
+  assert(lease.apply(Command::Opencode, 8, 18001));
   assert(lease.apply(hermes, 8, 18002));
   assert(lease.apply(Command::Codex, 9, 18003));
   assert(lease.apply(hermes, 8, 18004));
@@ -57,32 +57,32 @@ void testHermesLeaseAndStrictParameters() {
 void testStrictParsing() {
   using workspace_mode::Command;
 
-  assert(parseParams(R"({"mode":"super","ttl_ms":15000})") ==
-         Command::Super);
+  assert(parseParams(R"({"mode":"opencode","ttl_ms":15000})") ==
+         Command::Opencode);
   assert(parseParams(R"({"mode":"codex"})") == Command::Codex);
 
   assert(parseParams(R"({})") == Command::Invalid);
-  assert(parseParams(R"({"mode":"super"})") == Command::Invalid);
+  assert(parseParams(R"({"mode":"opencode"})") == Command::Invalid);
   assert(parseParams(R"({"mode":"codex","ttl_ms":15000})") ==
          Command::CodexLeased);
   assert(parseParams(
-             R"({"mode":"super","ttl_ms":15000,"label":"SUPER"})") ==
+             R"({"mode":"opencode","ttl_ms":15000,"label":"OPENCODE"})") ==
          Command::Invalid);
-  assert(parseParams(R"({"mode":"super","ttl_ms":"15000"})") ==
+  assert(parseParams(R"({"mode":"opencode","ttl_ms":"15000"})") ==
          Command::Invalid);
-  assert(parseParams(R"({"mode":"super","ttl_ms":-1})") ==
+  assert(parseParams(R"({"mode":"opencode","ttl_ms":-1})") ==
          Command::Invalid);
-  assert(parseParams(R"({"mode":"super","ttl_ms":15000.0})") ==
+  assert(parseParams(R"({"mode":"opencode","ttl_ms":15000.0})") ==
          Command::Invalid);
-  assert(parseParams(R"({"mode":"super","ttl_ms":15000.5})") ==
+  assert(parseParams(R"({"mode":"opencode","ttl_ms":15000.5})") ==
          Command::Invalid);
-  assert(parseParams(R"({"mode":"super","ttl_ms":4294967296})") ==
+  assert(parseParams(R"({"mode":"opencode","ttl_ms":4294967296})") ==
          Command::Invalid);
-  assert(parseParams(R"({"mode":"super","ttl_ms":14999})") ==
+  assert(parseParams(R"({"mode":"opencode","ttl_ms":14999})") ==
          Command::Invalid);
   assert(parseParams(R"({"mode":42,"ttl_ms":15000})") ==
          Command::Invalid);
-  assert(parseParams(R"({"mode":"SUPER","ttl_ms":15000})") ==
+  assert(parseParams(R"({"mode":"OPENCODE","ttl_ms":15000})") ==
          Command::Invalid);
   assert(parseParams(R"([])") == Command::Invalid);
 }
@@ -96,28 +96,28 @@ void testOwnershipAndRefresh() {
   assert(lease.mode() == Mode::Codex);
   assert(!lease.apply(Command::Invalid, 7, 100));
 
-  assert(lease.apply(Command::Super, 7, 100));
-  assert(lease.mode() == Mode::Super);
+  assert(lease.apply(Command::Opencode, 7, 100));
+  assert(lease.mode() == Mode::Opencode);
 
   // The owner can renew without requesting a redraw.
-  assert(!lease.apply(Command::Super, 7, 10'000));
+  assert(!lease.apply(Command::Opencode, 7, 10'000));
   assert(!lease.expire(24'999));
 
   // Another connection cannot take ownership or refresh the deadline.
-  assert(!lease.apply(Command::Super, 8, 24'000));
+  assert(!lease.apply(Command::Opencode, 8, 24'000));
   assert(lease.expire(25'000));
   assert(lease.mode() == Mode::Codex);
 
   // Any valid Codex command can fail closed out of SUPER mode.
-  assert(lease.apply(Command::Super, 7, 30'000));
+  assert(lease.apply(Command::Opencode, 7, 30'000));
   assert(lease.apply(Command::Codex, 8, 30'001));
   assert(lease.mode() == Mode::Codex);
   assert(!lease.apply(Command::Codex, 7, 30'002));
 
   Lease invalidHeartbeatLease;
-  assert(invalidHeartbeatLease.apply(Command::Super, 7, 100));
+  assert(invalidHeartbeatLease.apply(Command::Opencode, 7, 100));
   assert(!invalidHeartbeatLease.apply(
-      parseParams(R"({"mode":"super","ttl_ms":15000,"extra":true})"),
+      parseParams(R"({"mode":"opencode","ttl_ms":15000,"extra":true})"),
       7, 9'000));
   assert(!invalidHeartbeatLease.expire(15'099));
   assert(invalidHeartbeatLease.expire(15'100));
@@ -129,14 +129,14 @@ void testDisconnectAndExpiryBoundary() {
   using workspace_mode::Mode;
 
   Lease lease;
-  assert(lease.apply(Command::Super, 11, 1'000));
+  assert(lease.apply(Command::Opencode, 11, 1'000));
   assert(!lease.disconnect(12));
-  assert(lease.mode() == Mode::Super);
+  assert(lease.mode() == Mode::Opencode);
   assert(!lease.expire(15'999));
   assert(lease.expire(16'000));
   assert(lease.mode() == Mode::Codex);
 
-  assert(lease.apply(Command::Super, 11, 20'000));
+  assert(lease.apply(Command::Opencode, 11, 20'000));
   assert(lease.disconnect(11));
   assert(lease.mode() == Mode::Codex);
   assert(!lease.disconnect(11));
@@ -150,7 +150,7 @@ void testMillisRollover() {
   constexpr std::uint32_t start =
       std::numeric_limits<std::uint32_t>::max() - 9'999;
   Lease lease;
-  assert(lease.apply(Command::Super, 21, start));
+  assert(lease.apply(Command::Opencode, 21, start));
   assert(!lease.expire(4'999));
   assert(lease.expire(5'000));
   assert(lease.mode() == Mode::Codex);
@@ -172,7 +172,7 @@ void testDeepseekLease() {
   lease.apply(Command::Home, 7, 1);
   assert(lease.apply(Command::Deepseek, 7, 2));
   assert(lease.mode() == Mode::Deepseek);
-  assert(!lease.apply(Command::Super, 8, 3));
+  assert(!lease.apply(Command::Opencode, 8, 3));
   assert(!lease.apply(Command::Deepseek, 7, 5000));
   assert(!lease.expire(19999));
   assert(lease.expire(20000));
@@ -198,8 +198,8 @@ void testAllLaunchStates() {
      {Mode::CodexIdle, Mode::CodexOpening, Mode::CodexError}},
     {"deepseek", {Command::DeepseekIdle, Command::DeepseekOpening, Command::DeepseekError},
      {Mode::DeepseekIdle, Mode::DeepseekOpening, Mode::DeepseekError}},
-    {"super", {Command::SuperIdle, Command::SuperOpening, Command::SuperError},
-     {Mode::SuperIdle, Mode::SuperOpening, Mode::SuperError}},
+    {"opencode", {Command::OpencodeIdle, Command::OpencodeOpening, Command::OpencodeError},
+     {Mode::OpencodeIdle, Mode::OpencodeOpening, Mode::OpencodeError}},
     {"hermes", {Command::HermesIdle, Command::HermesOpening, Command::HermesError},
      {Mode::HermesIdle, Mode::HermesOpening, Mode::HermesError}}
   };

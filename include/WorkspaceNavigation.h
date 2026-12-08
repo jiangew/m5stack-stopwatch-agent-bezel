@@ -7,11 +7,11 @@
 namespace workspace_navigation {
 
 enum class Family : std::uint8_t { Native, Dedicated };
-enum class Workspace : std::uint8_t { Super, Hermes, Home, Deepseek, Codex };
+enum class Workspace : std::uint8_t { Opencode, Hermes, Home, Deepseek, Codex };
 
 struct Event {
   Family family = Family::Native;
-  Workspace workspace = Workspace::Super;
+  Workspace workspace = Workspace::Opencode;
   touch_gesture::Direction direction = touch_gesture::Direction::None;
   bool pressed = false;
 };
@@ -27,7 +27,7 @@ class Gesture {
                mode == workspace_mode::Mode::Home ? Workspace::Home :
                workspace_mode::isCodex(mode) ? Workspace::Codex :
                workspace_mode::isDeepseek(mode) ? Workspace::Deepseek :
-               workspace_mode::isHermes(mode) ? Workspace::Hermes : Workspace::Super,
+               workspace_mode::isHermes(mode) ? Workspace::Hermes : Workspace::Opencode,
                direction, true};
     active_ = true;
     event = origin_;
@@ -68,7 +68,7 @@ inline void write(JsonObject message, const Event& event) {
     params["a"] = touch_gesture::normalizedAngle(event.direction);
     params["d"] = event.pressed ? 1.0f : 0.0f;
   } else {
-    params["workspace"] = event.workspace == Workspace::Codex ? "codex" : event.workspace == Workspace::Deepseek ? "deepseek" : event.workspace == Workspace::Home ? "home" : event.workspace == Workspace::Super ? "super" : "hermes";
+    params["workspace"] = event.workspace == Workspace::Codex ? "codex" : event.workspace == Workspace::Deepseek ? "deepseek" : event.workspace == Workspace::Home ? "home" : event.workspace == Workspace::Opencode ? "opencode" : "hermes";
     params["direction"] = directionName(event.direction);
     params["phase"] = event.pressed ? "press" : "release";
   }
