@@ -42,11 +42,13 @@ OpenCode Desktop 2.4.5 内置的相关命令：
 
 | 手势 | OpenCode 命令 | Companion 发送的按键 |
 | --- | --- | --- |
-| 上 | `tab.prev` | ⌃⇧Tab |
-| 下 | `tab.next` | ⌃Tab |
+| 上 | `session.previous` | ⌥↑ |
+| 下 | `session.next` | ⌥↓ |
 | 右 | 右侧区域 `toggle` | ⌘⇧Y |
 
-- `session.previous`/`session.next`（⌥↑/⌥↓）是另一个候选：按会话列表而不是顶部标签页移动。两者都只是 Companion 里的一张映射表，切换是一行改动。
+- 上/下按会话列表移动（用户选择）。`tab.prev`/`tab.next`（⌃Tab / ⌃⇧Tab）是另一个
+  候选，改为在顶部标签页间循环；两者都只是 Companion 里的一张映射表。
+- 右滑是右侧面板区域的开关（用户选择）；在面板标签之间循环不在本次范围内。
 - 按键只发给经 bundle 校验的前台 OpenCode 进程，不做全局注入。用户在
   Settings > Shortcuts 改过默认键位后固定按键会失效，与 SUPER/DSH 的已知限制相同。
 - 导航不依赖 OpenCode 插件，因此不受其实验性插件 API 影响。
