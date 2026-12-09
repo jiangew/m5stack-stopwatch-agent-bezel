@@ -65,7 +65,7 @@ accepts both the 63-byte body and full 64-byte form. A failed fragment stops tha
 request; the writer does not continue its remaining fragments.
 
 ```json
-{"method":"host.workspace_mode","params":{"mode":"super","ttl_ms":15000},"id":1}
+{"method":"host.workspace_mode","params":{"mode":"opencode","ttl_ms":15000},"id":1}
 {"method":"host.workspace_mode","params":{"mode":"hermes","ttl_ms":15000},"id":2}
 {"method":"host.workspace_mode","params":{"mode":"codex"},"id":3}
 {"method":"host.workspace_mode","params":{"mode":"hermes","ttl_ms":15000,"state":"idle"},"id":4}
@@ -76,21 +76,21 @@ request; the writer does not continue its remaining fragments.
 {"method":"host.workspace_mode","params":{"mode":"deepseek","ttl_ms":15000},"id":9}
 {"method":"host.workspace_mode","params":{"mode":"codex","ttl_ms":15000,"state":"idle"},"id":10}
 {"method":"host.workspace_mode","params":{"mode":"deepseek","ttl_ms":15000,"state":"opening"},"id":11}
-{"method":"host.workspace_mode","params":{"mode":"super","ttl_ms":15000,"state":"error"},"id":12}
+{"method":"host.workspace_mode","params":{"mode":"opencode","ttl_ms":15000,"state":"error"},"id":12}
 ```
 
-These are the only mode/parameter shapes. Deepseek/SUPER/HERMES require exactly integer
+These are the only mode/parameter shapes. Deepseek/OpenCode/HERMES require exactly integer
 `ttl_ms: 15000`; Codex without state retains legacy `mode` alone or the leased form above.
 Home permits only `mode`. All four known non-Home profiles accept optional `state`,
 strictly `idle`, `opening` or `error`, always with integer `ttl_ms: 15000`;
 omission means the existing active page. Home and unknown modes reject `state`.
-The nine new Codex/Deepseek/SUPER state modes and commands are appended to the
+The nine new Codex/Deepseek/OpenCode state modes and commands are appended to the
 firmware enums; existing ordinals are unchanged. Missing or extra fields, wrong types,
 negative, floating, overflowing or different TTL values yield
 `-32602 Invalid params` without changing or renewing the lease.
 
 For the legacy/default lease, the first valid directional request owns a shared lease for its HID connection.
-That owner can renew or switch SUPER↔HERMES. Another connection cannot take over,
+That owner can renew or switch OpenCode↔HERMES. Another connection cannot take over,
 switch or refresh it. Any valid Codex request exits safely; owner disconnect
 exits immediately; otherwise wrap-safe `millis()` expiry restores Codex after
 15 seconds. Renewal does not dirty an unchanged mode. This method remains
@@ -118,11 +118,11 @@ all other Home reactions stay on-device. No payload or device identity is logged
 
 Only real companion `--watch` mode observes exact foreground bundle IDs:
 `com.deepseek.dsh` → Deepseek (DeepSeek Harness; exact identifier only),
-`engineering.super.app` or legacy `com.zarifpour.superconductor` → SUPER,
+`ai.opencode.desktop` → OpenCode,
 `com.nousresearch.hermes` → HERMES,
 everything else → Codex while a work page is selected. Home is a pinned override
 that ignores foreground changes until an explicit left swipe selects Codex.
-The fixed left cycle is Home → Codex → Deepseek → SUPER → HERMES → Home.
+The fixed left cycle is Home → Codex → Deepseek → OpenCode → HERMES → Home.
 Every target remains selectable even when its application is not running; left
 never launches a stopped app or skips a target. An already-running application
 may be activated by bundle identifier. A stopped target is pinned as its idle
@@ -131,9 +131,9 @@ identifier, never a browser, URL, arbitrary text, or keyboard shortcut.
 A center request shows opening, with error after rejection/3 seconds; actual
 matching foreground enables the active page. Left while pending selects the
 next workspace without launching the current or next stopped application.
-SUPER windowless reopen (Companion build10 follow-up) uses only window-level
+OpenCode workspace windowless reopen (OpenCode at the time; Companion build10 follow-up) uses only window-level
 presence metadata, never titles/contents. While selected, a 1Hz monitor changes
-confirmed no-window state to existing `super/idle`; no extra firmware event is
+confirmed no-window state to existing `opencode/idle`; no extra firmware event is
 needed. Center rechecks absence before reopening; existing windows remain no-op,
 unknown/permission failure does not imply absence. Reopen completion additionally
 requires a window and the original foreground process identity. Attach and
@@ -148,9 +148,9 @@ Lifecycle generations reject delayed callbacks after stop/restart.
 Failures log at most once per 60 seconds and do not stop HID input, quota or the
 main RunLoop. All observer, timer and writer operations are MainActor-serialized.
 
-Mode changes never wake a sleeping display. Deepseek/SUPER/HERMES and pending
+Mode changes never wake a sleeping display. Deepseek/OpenCode/HERMES and pending
 Codex isolate Agent, Send, voice controls and ChatGPT physical buttons, retaining
-existing power/Travel Mode behavior. Active Deepseek/SUPER/HERMES support four
+existing power/Travel Mode behavior. Active Deepseek/OpenCode/HERMES support four
 swipes and ignore center taps. Every pending page allows only left navigation
 and center launch/retry in idle/error; opening ignores center taps. Pending
 Codex keeps the original dashboard UI unchanged, just like active Codex; no
@@ -192,7 +192,7 @@ the swipe threshold. The sleeping-screen wake gesture is consumed. Long holds
 retain power behavior and cannot emit this event.
 
 The MainActor interaction controller accepts generic center actions only in a
-selected Codex/Deepseek/SUPER/Hermes idle/error page. Opening ignores duplicates,
+selected Codex/Deepseek/OpenCode/Hermes idle/error page. Opening ignores duplicates,
 and active pages ignore the generic center event. One request has a 3-second
 foreground-confirmation deadline and never retries automatically. Up/down/right
 in idle/opening/error are suppressed on firmware and host; left advances the fixed
@@ -202,7 +202,7 @@ Desktop KeepAlive LaunchAgent is an installation policy, not this protocol.
 
 ## Host-side direction mapping
 
-The current Companion retains 0.1.4 timing: dedicated Deepseek/SUPER/Hermes up/down/right
+The current Companion (0.1.5) retains the 0.1.4 timing: dedicated Deepseek/OpenCode/Hermes up/down/right
 use a 350ms cooldown between released gestures. The required interval is the
 larger of the previous and current accepted action's cooldown; left, launch and
 native actions therefore retain 800ms protection. Rejected presses still require
@@ -210,7 +210,7 @@ their matching release. Framing, firmware, key mappings and 30ms stroke spacing
 are unchanged. Hermes central opening also requests window-level focus through
 Accessibility; only window handles/state are read, never titles or contents.
 
-In the matching USB-mic firmware and Companion, Deepseek/SUPER/Hermes and pending
+In the matching USB-mic firmware and Companion, Deepseek/OpenCode/Hermes and pending
 Codex send only dedicated events for accepted direction press/release:
 
 ```json
@@ -219,9 +219,9 @@ Codex send only dedicated events for accepted direction press/release:
 ```
 
 Exactly `method` and `params` are accepted. Params must contain exactly the three
-string fields: workspace (`codex`/`deepseek`/`super`/`hermes`/`home`), direction (`left`/`up`/`down`/`right`),
+string fields: workspace (`codex`/`deepseek`/`opencode`/`hermes`/`home`), direction (`left`/`up`/`down`/`right`),
 phase (`press`/`release`). Unknown, missing, extra or wrong-type fields are ignored.
-Home and dedicated Codex accept only left. Active Deepseek/SUPER/Hermes accept
+Home and dedicated Codex accept only left. Active Deepseek/OpenCode/Hermes accept
 all four directions; pending pages emit/accept only left. Active Deepseek center
 has no action; pending Deepseek uses the generic center event above. Home
 up/down/right and head taps stay local. Deepseek uses these fixed press/release shapes (direction may also be
@@ -242,7 +242,7 @@ Active Codex retains native `v.oai.rad` directions unchanged. Pending Codex emit
 only dedicated `workspace: codex` left press/release. Dedicated workspace presses never
 also send native radial input; a prior Codex press still receives its native
 release when switching modes. Native up/down/right are never forwarded to
-Deepseek/SUPER/Hermes. Dedicated up/down/right require matching selected and actual foreground
+Deepseek/OpenCode/Hermes. Dedicated up/down/right require matching selected and actual foreground
 profiles and Accessibility; left cycles the matching selected workspace, including
 all waiting profiles. This fixes a native-event leakage path, but must still be physically
 verified to cause no background Codex action. Install and roll back matched pairs:
@@ -272,7 +272,7 @@ Companion 0.1.2 retains Control across Hermes up/down selection and maps right
 to release of that owned Control (virtual key 59, no flags on release). Without
 owned selection, right is a no-op. Modifier transitions use `flagsChanged` events;
 complete sequences are paced at least 30 ms apart on the main RunLoop.
-Deepseek and SUPER release all modifiers after each command. Each action validates foreground, PID,
+Deepseek and OpenCode release all modifiers after each command. Each action validates foreground, PID,
 bundle ID, launch time and Accessibility. Cleanup releases only owned keys to
 the original still-valid process; normal SIGTERM/SIGINT attempts cleanup before
 exit. Forced termination and revoked permission cannot guarantee delivery.

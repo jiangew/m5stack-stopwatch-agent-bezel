@@ -128,11 +128,11 @@ private func makeRequest(mode: String) -> ProbeRequest {
             id: 4245,
             json: "{\"method\":\"v.oai.thstatus\",\"params\":[{\"id\":0,\"c\":2869614,\"b\":1,\"e\":\"off\",\"s\":0}],\"id\":4245}\n"
         )
-    case "--workspace-super":
+    case "--workspace-opencode":
         return ProbeRequest(
             mode: mode,
             id: 4246,
-            json: "{\"method\":\"host.workspace_mode\",\"params\":{\"mode\":\"super\",\"ttl_ms\":15000},\"id\":4246}\n"
+            json: "{\"method\":\"host.workspace_mode\",\"params\":{\"mode\":\"opencode\",\"ttl_ms\":15000},\"id\":4246}\n"
         )
     case "--workspace-deepseek":
         return ProbeRequest(
@@ -193,9 +193,9 @@ private func runSelfTest() {
     )
     let expectedID = 4242
     requireSelfTest(
-        makeRequest(mode: "--workspace-super").json ==
-            "{\"method\":\"host.workspace_mode\",\"params\":{\"mode\":\"super\",\"ttl_ms\":15000},\"id\":4246}\n",
-        "workspace SUPER request changed"
+        makeRequest(mode: "--workspace-opencode").json ==
+            "{\"method\":\"host.workspace_mode\",\"params\":{\"mode\":\"opencode\",\"ttl_ms\":15000},\"id\":4246}\n",
+        "workspace OpenCode request changed"
     )
     requireSelfTest(
         makeRequest(mode: "--workspace-codex").json ==
@@ -403,14 +403,14 @@ let knownModes = [
     "--demo-lights",
     "--completion-idle",
     "--completion-done",
-    "--workspace-super",
+    "--workspace-opencode",
     "--workspace-deepseek",
     "--workspace-hermes",
     "--workspace-codex",
     "--self-test",
 ]
 guard arguments.count <= 1, arguments.allSatisfy({ knownModes.contains($0) }) else {
-    fail("Usage: hid_rpc_probe.swift [--imu-status|--device-status|--demo-lights|--completion-idle|--completion-done|--workspace-super|--workspace-deepseek|--workspace-hermes|--workspace-codex|--self-test] or --imu-watch SECONDS OUTPUT.jsonl")
+    fail("Usage: hid_rpc_probe.swift [--imu-status|--device-status|--demo-lights|--completion-idle|--completion-done|--workspace-opencode|--workspace-deepseek|--workspace-hermes|--workspace-codex|--self-test] or --imu-watch SECONDS OUTPUT.jsonl")
 }
 
 let mode = arguments.first ?? "--device-status"

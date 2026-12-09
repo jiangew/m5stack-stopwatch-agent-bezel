@@ -5,7 +5,7 @@
 **Stopwatch AgentBezel C152** is an independent, unofficial, open-source
 four-screen control surface for the **M5Stack StopWatch Dev Kit C152**:
 interactive robot Home, Codex Micro compatibility, DeepSeek Harness navigation
-and super.engineering project controls, with a local quota dashboard, optional
+and OpenCode session navigation, with a local quota dashboard, optional
 USB microphone and opt-in task notifications.
 
 Codex Micro compatibility is experimental and undocumented. The multi-screen
@@ -14,17 +14,24 @@ Validation covers one local setup, not every desktop-app version.
 
 ## Current version at a glance
 
+> **OpenCode workspace candidate (2026-12-09, not yet physically accepted).**
+> The fourth screen now targets OpenCode instead of super.engineering, and the
+> wire token is `opencode`: firmware and Companion must be updated together.
+> Host tests and builds pass; see the
+> [verification record](docs/superpowers/plans/2026-12-08-opencode-workspace-verification.md).
+> The accepted figures below still describe the installed 2026-10-24 release.
+
 The [2026-10-24 deployment and acceptance record](docs/superpowers/plans/2026-10-24-trim-home-verification.md)
 covers firmware source `6d27164` and Companion **0.1.4 build19**. The explicitly
 selected USB-mic/Home-IMU application is **3,381,136 bytes**, SHA-256
 `8308e3537da854a353d1bfbce9eca2d99034ea4f83231af17890c244432d6703`.
 
-- Four-screen cycle: **Home → Codex → DSH → Super → Home**.
+- Four-screen cycle: **Home → Codex → DSH → OpenCode → Home**.
 - Home has **13 images**: default Bumblebee portrait, six Autobots and six
   Decepticons. Jazz, Hot Rod, Soundwave and Skywarp are retired from the live
   roster; historical source images remain preserved.
 - Hermes workspace, notification collection and OPEN routes are retired.
-  Supported notification sources are **Codex, DSH and Super**. See the
+  Supported notification sources are **Codex, DSH and OpenCode**. See the
   [retirement note](#retired-hermes-integration).
 - The current notification UI retains its **90px Home badge**, single reading
   layer and separate filled **BACK / OPEN** buttons. Codex/DSH model display
@@ -40,7 +47,7 @@ selected USB-mic/Home-IMU application is **3,381,136 bytes**, SHA-256
 
 Foreground handling preserves the selected watch page. A foreground app is
 ready immediately; a missing or background app waits for a center tap to launch
-or activate. Closing the last DSH/Super window returns to **TAP TO OPEN**;
+or activate. Closing the last DSH/OpenCode window returns to **TAP TO OPEN**;
 a slowly reopened window becomes operational when ready. CODEX retains its
 original dashboard in every state. Released page swipes use a 200ms cooldown;
 existing release gating, dedicated navigation and launch protections remain.
@@ -103,28 +110,28 @@ not official licensed artwork or network-fetched media. Retired source artwork
 is retained for provenance and is not part of the current live roster.
 
 <table>
-  <tr><th>Codex Micro</th><th>DSH</th><th>super.engineering</th></tr>
+  <tr><th>Codex Micro</th><th>DSH</th><th>OpenCode</th></tr>
   <tr>
     <td width="33%"><img src="artifacts/dashboard-preview-v2-round.png" alt="Codex Micro dashboard with controls, quota and battery"></td>
     <td width="33%"><img src="artifacts/deepseek-workspace-preview.png" alt="DSH CYCLE, PREV, NEXT and VIEW controls"></td>
-    <td width="33%"><img src="artifacts/super-workspace-preview.png" alt="SUPER four-circle controls and status ring"></td>
+    <td width="33%"><img src="artifacts/opencode-workspace-preview.png" alt="OpenCode four-circle controls and status ring"></td>
   </tr>
 </table>
 
-**Swipe left to cycle: Home → Codex / ChatGPT → DSH → Super → Home.**
+**Swipe left to cycle: Home → Codex / ChatGPT → DSH → OpenCode → Home.**
 The Codex / ChatGPT entry uses `com.openai.codex` and counts as one target.
 Left selects a page; center launches or activates a waiting app. Returning Home
 leaves the Mac foreground unchanged. Failed targets are not skipped: center
 retries, while left continues the cycle.
 
-| Input | Robot Home | Codex Micro | DSH | Super |
+| Input | Robot Home | Codex Micro | DSH | OpenCode |
 | --- | --- | --- | --- | --- |
 | Left physical / right physical | No action¹ | Push to talk / Voice Chat | No action¹ | No action¹ |
 | Center tap | Compression / character response + short haptic | Launch/retry when waiting; Send when active | Launch/retry when waiting; no action when active | Launch/retry when waiting; no action when active |
-| Swipe left | Select Codex | Select DSH | Select Super | Enter Home |
-| Swipe up | Random Autobot (exclude current in faction) | Existing app mapping | Previous thread | Previous project |
-| Swipe down | Random Decepticon (exclude current in faction) | Existing app mapping | Next thread | Next project |
-| Swipe right | Bumblebee portrait | Existing app mapping | Chat / Trajectory | Next session Tab |
+| Swipe left | Select Codex | Select DSH | Select OpenCode | Enter Home |
+| Swipe up | Random Autobot (exclude current in faction) | Existing app mapping | Previous thread | Previous session |
+| Swipe down | Random Decepticon (exclude current in faction) | Existing app mapping | Next thread | Next session |
+| Swipe right | Bumblebee portrait | Existing app mapping | Chat / Trajectory | Toggle side panel |
 | Power controls | Desk sleep / Travel Mode | Same | Same | Same |
 
 ¹ Directional screens and device-side isolation require the explicitly chosen
@@ -163,8 +170,8 @@ experimental until that checklist is complete.
 ## DeepSeek Harness workspace
 
 The **DSH** page uses the exact app bundle `com.deepseek.dsh`, not a browser
-URL or CLI. Left from Codex selects it; left from DSH selects SUPER.
-The CYCLE / PREV / NEXT / VIEW circles share SUPER's geometry and palette.
+URL or CLI. Left from Codex selects it; left from DSH selects OpenCode.
+The CYCLE / PREV / NEXT / VIEW circles share the OpenCode page's geometry and palette.
 Up/down select the previous/next existing thread in sidebar order, continuing
 across project boundaries; right switches the main Chat / Trajectory view.
 When active, center and physical action buttons remain disabled. When absent,
@@ -188,15 +195,20 @@ It shares the 5-second heartbeat and 15-second lease/fallback with other work
 pages, and requires the matching new Companion. Quota still belongs to Codex;
 no DeepSeek credentials or session content are read.
 
-## super.engineering workspace
+## OpenCode workspace
 
-Identify the running app by current bundle `engineering.super.app` or legacy
-bundle `com.zarifpour.superconductor`; Companion launches the current bundle.
-Configure these app
-shortcuts: Previous Project = `Control-Option-Up`, Next Project =
-`Control-Option-Down`, Next Tab = `Control-Option-Right`.
-Up/down/right are sent only to that exact foreground process. Left returns to
-Home without changing the Mac foreground.
+The page targets **OpenCode Desktop** (`ai.opencode.desktop`); Companion
+launches it when missing and activates it when running. Up and down move
+through the session list and right opens or closes the side panel. They send
+OpenCode's own default keybinds: `session.previous` = Option-Up,
+`session.next` = Option-Down and the side-region toggle = Command-Shift-Y
+(observed in OpenCode Desktop 2.4.5). No in-app configuration is needed unless
+those defaults were changed in Settings > Shortcuts; changed defaults make the
+fixed keys stop matching. Up/down/right are sent only to that exact foreground
+process. Left returns to Home without changing the Mac foreground.
+
+super.engineering is retired: its bundle identifiers no longer select a
+workspace and its notification collector is removed.
 
 ## Retired Hermes integration
 
@@ -223,7 +235,7 @@ for the supported roster and cycle.
 4. Install matching Companion and explicitly chosen USB-mic firmware only
    after source validation, backups and exact-port flash confirmation.
 
-DSH/SUPER share four solid circular indicators and a thin central status
+DSH/OpenCode share four solid circular indicators and a thin central status
 ring, using the Codex black background and Space Mono font family. The ring
 shows connectivity, not quota or progress. Pending launch pages dim up/down/right
 while retaining left navigation and the existing center input region.
@@ -237,7 +249,7 @@ and Dock/Command-Tab changes do not recolor. This is local input feedback, not
 proof that the Mac accepted a shortcut.
 
 Notification counts and text use antialiased Space Mono. Supported source
-labels are Codex, DSH and Super. See [task notifications](#optional-task-notifications)
+labels are Codex, DSH and OpenCode. See [task notifications](#optional-task-notifications)
 for the single-layer display, model provenance and privacy boundary.
 
 All pages preserve the selection made on the watch. Foreground loss puts the
@@ -248,7 +260,7 @@ screen. Disabled short taps/physical controls do not wake directional screens;
 a genuine swipe wakes without also issuing an unseen action. Center long-hold
 and red-button power behavior remain available.
 
-DSH/SUPER block Agent, Send and ChatGPT microphone/voice button actions;
+DSH/OpenCode block Agent, Send and ChatGPT microphone/voice button actions;
 mode transitions release held controls and suppress stale completion notices.
 The USB microphone endpoint remains available. MainActor routing revalidates
 the exact foreground PID/bundle before fixed process-targeted key delivery;
@@ -282,7 +294,7 @@ Choose the intended experience before building:
 
 | Experience | Firmware | What you get |
 | --- | --- | --- |
-| Four-screen AgentBezel described above | Explicitly choose `pio run -d usb-mic` + matching source-built Companion | Interactive hero Home, Codex, DSH, SUPER, input-only USB microphone |
+| Four-screen AgentBezel described above | Explicitly choose `pio run -d usb-mic` + matching source-built Companion | Interactive hero Home, Codex, DSH, OpenCode, input-only USB microphone |
 | Basic Codex-only compatibility | `pio run -e m5stack-stopwatch` | Codex dashboard and BLE controls, Mac-selected microphone; no multi-screen Home/selector |
 
 The physically accepted tilt-enabled variant additionally requires explicit
@@ -297,7 +309,7 @@ serial port, and paste this into Codex:
 ```text
 Install the four-screen AgentBezel experience on my M5Stack StopWatch Dev Kit C152.
 I choose the isolated USB-mic firmware and matching Companion, including Home,
-Codex, DSH and SUPER. Home taps play silent character responses with short haptics.
+Codex, DSH and OpenCode. Home taps play silent character responses with short haptics.
 
 Read AGENTS.md and README.md completely before acting. Work through the setup
 autonomously, but follow these safety rules:
@@ -321,10 +333,10 @@ autonomously, but follow these safety rules:
    Mac's CoreBluetooth UUID, then bind real quota writes to that exact device.
 9. If I approve automatic startup, create the local app wrapper and LaunchAgent
    only on this Mac. Keep generated paths, UUIDs, logs, and app files out of Git.
-10. Guide me through Companion Input Monitoring/Accessibility, SUPER shortcuts
+10. Guide me through Companion Input Monitoring/Accessibility, the OpenCode default keybinds
     and optional manual Space assignment. Do not silently change permissions or
     app settings. Keep any existing LaunchAgent configuration and private binding.
-11. Verify four-screen cycling, character selection, DSH/SUPER launch and
+11. Verify four-screen cycling, character selection, DSH/OpenCode launch and
     navigation, Codex controls, input isolation, sleep/reconnect,
     quota and a short local microphone recording. Delete that recording afterward.
 12. Keep public builds silent unless I supply authorized local audio. Never upload
@@ -344,7 +356,7 @@ allows **ChatGPT** in **System Settings > Privacy & Security > Input
 Monitoring** before quitting and reopening ChatGPT. Configure the actions in
 **ChatGPT Desktop > Settings > Codex Micro**. The base installation needs
 Bluetooth access for the locally built companion; the optional
-DSH/SUPER phase additionally needs Input Monitoring and Accessibility
+DSH/OpenCode phase additionally needs Input Monitoring and Accessibility
 for `CodexWatchCompanion.app`.
 
 Build the quota companion from source, run demo discovery, and bind real writes
@@ -388,7 +400,7 @@ percentage and reset countdown travel over the private quota GATT service to
 the explicitly bound watch; authentication stays on the Mac.
 
 In a real `--watch` run, workspace control sends fixed `home`, `codex`, `deepseek`
-and `super` display modes and fixed launch/navigation enums over vendor HID
+and `opencode` display modes and fixed launch/navigation enums over vendor HID
 Report ID 6. Foreground PID/bundle and limited Accessibility window handles/roles
 are checked locally; workspace navigation does not read titles, task text,
 window contents or application settings. It does not use global key injection,
@@ -468,8 +480,8 @@ swift build -c release
 The [native adapters](notifications/README.md) connect opt-in completion and
 navigation-only approval/input alerts through the
 [private Companion bridge](companion/TASK_NOTIFICATIONS.md). Supported entry
-points are Codex notify, the separate DeepSeek Host observer and SUPER lifecycle
-CLI. They require explicit installation or execution; Hermes is retired.
+points are Codex notify, the separate DeepSeek Host observer and the OpenCode event-stream
+collector. They require explicit installation or execution; Hermes is retired.
 
 Home retains the 90px notification badge. Read-only notices use one reading
 layer with independent filled **BACK** and **OPEN** buttons; body taps do not
@@ -482,7 +494,7 @@ All current native adapters use `canDecide:false`. Reading, dismissing and OPEN
 never approve, reject or answer a native request. Only a verified native route
 requests exact task navigation; otherwise OPEN activates the app. Current
 physical acceptance includes supported-source synthetic notices and a real
-Codex exact-task OPEN; it does not establish exact DSH/Super task routing.
+Codex exact-task OPEN; it does not establish exact DSH/OpenCode task routing.
 Real events, IDs, logs and reply excerpts must remain outside the repository.
 
 The [2026-10-24 acceptance](docs/superpowers/plans/2026-10-24-trim-home-verification.md)
@@ -535,14 +547,14 @@ button sends `ACT09`, not `ACT11`.
 
 ### Optional workspace navigation does not work
 
-- Check DSH bundle `com.deepseek.dsh` and SUPER bundle `engineering.super.app`
-  (legacy `com.zarifpour.superconductor`), physical-keyboard shortcuts and the
+- Check DSH bundle `com.deepseek.dsh` and OpenCode bundle `ai.opencode.desktop`,
+  physical-keyboard shortcuts and the
   optional [DSH navigation plugin](deepseek-plugin/README.md).
 - Confirm Input Monitoring, Accessibility and the installed Companion
   **0.1.4 build19** identity. A running app does not prove its window is ready;
   select its page and tap center when waiting.
 - Match Companion and firmware. The supported cycle has four pages and returns
-  from Super to Home; Hermes must not appear. Use the
+  from OpenCode to Home; Hermes must not appear. Use the
   [current acceptance record](docs/superpowers/plans/2026-10-24-trim-home-verification.md)
   when diagnosing a mixed-version installation.
 - For notification OPEN, check the selected source's adapter and route. Only
@@ -562,7 +574,7 @@ This repository belongs to an open-source implementation lineage:
    the StopWatch UI, power behavior, quota companion, and optional USB
    microphone. It is the direct codebase on which this repository builds.
 3. **Stopwatch AgentBezel C152** continues the StopWatch codebase with Codex Micro,
-   DSH and super.engineering workspaces, foreground Companion integration,
+   DSH and OpenCode workspaces, foreground Companion integration,
    dedicated directional displays, robot Home, optional task notifications and
    USB microphone priority handling. Historical releases also included Hermes.
 

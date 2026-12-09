@@ -77,7 +77,7 @@ does not select the intended local Codex installation.
 
 The Deepseek extension requires matching firmware with the fixed `deepseek`
 mode and four-direction dedicated navigation. It adds **Deepseek** between Codex
-and SUPER and activates only **DeepSeek Harness** (`com.deepseek.dsh`). It does not
+and OpenCode and activates only **DeepSeek Harness** (`com.deepseek.dsh`). It does not
 open a browser or web URL. Up/down select existing threads in sidebar order,
 including across project boundaries; right toggles chat/trajectory, including on
 repeated right gestures. These actions require the separately installed DeepSeek
@@ -85,11 +85,15 @@ plugin registering `Control-Option-Up/Down/Right`; this host has no native bindi
 for them. Missing plugin support has no fallback. Center remains a no-op while
 Deepseek is active; on its waiting/error page it explicitly launches/reopens the app.
 
-SUPER recognizes both `engineering.super.app` and legacy
-`com.zarifpour.superconductor`, preferring a running current app.
+The OpenCode workspace (Companion 0.1.5) requires matching firmware with the `opencode`
+wire token. It targets **OpenCode Desktop** (`ai.opencode.desktop`) and sends OpenCode's
+own default keybinds: up/down = `session.previous`/`session.next` (Option-Up/Down), right =
+the side-region toggle (Command-Shift-Y), observed in OpenCode Desktop 2.4.5. No in-app
+configuration is needed unless those defaults were changed. The retired super.engineering
+identifiers select no workspace.
 
 The earlier version 0.1.4 navigation repair kept the Home firmware. Released
-Deepseek/SUPER/Hermes up/down/right gestures may repeat after 350ms.
+Deepseek/OpenCode/Hermes up/down/right gestures may repeat after 350ms.
 Left, native Codex events and central launch retain 800ms protection on both
 sides of a transition. Stroke pacing remains 30ms; gestures are not queued.
 On an explicit Hermes central launch, the Companion uses Accessibility only to
@@ -102,7 +106,7 @@ or another valid activation callback. Physical no-click behavior is pending.
 Companion 0.1.3 (build 4) requires the matching Home USB-mic firmware. Startup,
 attach, detach and stop select Home; Home ignores Mac foreground changes and
 does not activate apps. With the Deepseek extension, left cycles
-Home → Codex → Deepseek → SUPER → HERMES → Home.
+Home → Codex → Deepseek → OpenCode → HERMES → Home.
 Home head taps/up/down/right are firmware-local reactions. All work pages now
 have a 15-second lease, renewed every 5 seconds, including Codex. On expiry or
 disconnect firmware returns Home and rejects stale renewals until Home is
@@ -123,20 +127,20 @@ modes do not create these controllers.
 | Foreground app | Left | Up | Down | Right |
 | --- | --- | --- | --- | --- |
 | Codex / ChatGPT (`com.openai.codex`) | Deepseek | Existing ChatGPT binding | Existing ChatGPT binding | Existing ChatGPT binding |
-| Deepseek / DeepSeek Harness (`com.deepseek.dsh`) | SUPER | Previous existing thread | Next existing thread | Toggle chat/trajectory |
-| SUPER (`engineering.super.app`, legacy `com.zarifpour.superconductor`) | HERMES | Previous Project | Next Project | Next Tab |
+| Deepseek / DeepSeek Harness (`com.deepseek.dsh`) | OpenCode | Previous existing thread | Next existing thread | Toggle chat/trajectory |
+| OpenCode (`ai.opencode.desktop`) | HERMES | Previous session | Next session | Toggle side panel |
 | HERMES (`com.nousresearch.hermes`) | Home | Previous / browse | Next / browse | Open selection |
 
-Left always selects the next page in the fixed Home → Codex → Deepseek → SUPER
+Left always selects the next page in the fixed Home → Codex → Deepseek → OpenCode
 → HERMES → Home cycle, even when the corresponding app is absent. It never
-cold-launches an absent app. Missing Deepseek/SUPER processes show `TAP TO OPEN`;
+cold-launches an absent app. Missing Deepseek/OpenCode processes show `TAP TO OPEN`;
 Codex retains its original dashboard UI unchanged in every state. Only a central
 tap opens the exact selected app, including an existing windowless process.
-Build14 applies the same rule to Codex, Deepseek, SUPER and Hermes: a foreground
+Build14 applies the same rule to Codex, Deepseek, OpenCode and Hermes: a foreground
 target is ready immediately, while a background or absent target waits for a
 center tap. Every explicit center request opens/reopens the selected app with
 `createsNewApplicationInstance = false`; activating a windowless process alone
-cannot restore its closed window. Deepseek, SUPER and Hermes require a usable AX
+cannot restore its closed window. Deepseek, OpenCode and Hermes require a usable AX
 application window; absent or unknown window state blocks navigation. A closed
 last window returns to `TAP TO OPEN` on the next one-second check even if its
 process remains foreground. Selection
@@ -157,7 +161,7 @@ next page or exit Home, cancelling the pending generation. Waiting selections
 remain pinned despite unrelated or late Mac foreground notifications. Late
 completion/timer callbacks cannot restore abandoned selection; reconnect and
 restart pin Home. Up/down/right are ignored while waiting/opening/error. Once
-active, existing Codex Send, Deepseek/SUPER navigation and Hermes session controls
+active, existing Codex Send, Deepseek/OpenCode navigation and Hermes session controls
 are unchanged; generic center events do nothing on active pages.
 
 The fixed central event is `host.open_workspace` with empty `params: {}`; legacy
@@ -174,8 +178,9 @@ Prepare the applications and permissions:
 1. Optionally place each app in its own normal macOS Space and use its Dock
    menu, **Options → Assign To → This Desktop**. The companion does not create,
    enumerate or control Spaces with private APIs.
-2. Configure SUPER **Previous Project**, **Next Project**, **Next Tab** as
-   `Control-Option-Up`, `Control-Option-Down`, `Control-Option-Right`.
+2. OpenCode needs no in-app configuration: the Companion sends OpenCode Desktop's
+   own default keybinds (Option-Up, Option-Down, Command-Shift-Y). Keep those defaults
+   in Settings > Shortcuts, or the fixed keys stop matching.
 3. Keep Hermes Desktop's default `Control-Shift-Tab` and `Control-Tab` browsing
    bindings. Right sends Control down with its modifier set, then Control up
    with empty flags to commit the highlighted central-picker session. It sends
@@ -195,7 +200,7 @@ permissions, change the app identity or create another watch process. Require
 both clean fresh logs and a successful physical gesture before calling it fixed.
 
 Missing Input Monitoring warns once without stopping quota sync. Missing
-Accessibility warns once and disables Deepseek/SUPER/HERMES navigation; left
+Accessibility warns once and disables Deepseek/OpenCode/HERMES navigation; left
 activation, display synchronization, quota and USB microphone remain separate.
 Hermes uses its native picker/Tab navigation, not sidebar project-tree order.
 The companion does not inspect picker state or read session/project data. A
@@ -211,12 +216,12 @@ Navigation uses complete fixed process-targeted CoreGraphics sequences, paced at
 least 30 ms apart without blocking the main RunLoop. Each action revalidates
 Accessibility, foreground identity, PID, bundle ID and application launch time. It never posts
 these keys globally or retries navigation commands. Physical acceptance must
-still confirm ChatGPT performs no background action in Deepseek/SUPER/HERMES.
+still confirm ChatGPT performs no background action in Deepseek/OpenCode/HERMES.
 
 Companion 0.1.2 uses the same dedicated-direction firmware as 0.1.1; this pacing
 update does not require reflashing. Versions before the dedicated-direction
 firmware still require a matched upgrade.
-Deepseek/SUPER/HERMES send four directions through
+Deepseek/OpenCode/HERMES send four directions through
 `host.workspace_navigation` with fixed source, direction and press/release fields instead of native `v.oai.rad`, which remains Codex-only.
 The source must match both selected workspace and actual foreground before keys
 are sent. A gesture releases through its original event family across a mode
@@ -265,16 +270,16 @@ submit a launch. Connection text remains device-link status, not client status.
 
 Foreground changes while asleep do not wake the display. Disabled short taps,
 Agent/Send and the left/right ChatGPT physical buttons do not wake or send HID
-actions in Deepseek/SUPER/HERMES. Deepseek supports four directions (plus existing
+actions in Deepseek/OpenCode/HERMES. Deepseek supports four directions (plus existing
 power/Travel Mode); center does not emit an action. A swipe used to
 wake the sleeping screen is consumed as a wake gesture, not sent to the app.
-SUPER/HERMES retain four swipes. The red power button and existing long-hold
+OpenCode/HERMES retain four swipes. The red power button and existing long-hold
 Travel Mode remain available. Held microphone/voice
 controls are released on entry and stale Agent transitions are silently
 baselined. Returning to Codex restores existing controls. The USB microphone
 endpoint is unchanged.
 
-The workspace channel sends only fixed `home`, `codex`, `deepseek`, `super` or
+The workspace channel sends only fixed `home`, `codex`, `deepseek`, `opencode` or
 `hermes`, optional Hermes `idle`/`opening`/`error`, a fixed TTL and a local request number. Device
 center input uses only `host.workspace_action` with `open_hermes`; the control
 resynchronization action uses fixed `show_home` and does not represent a tap.
@@ -322,7 +327,7 @@ Diagnostics (direct workspace probes briefly change the physical screen):
 .build/release/codex-watch-companion --json-only
 swift ../scripts/hid_rpc_probe.swift --self-test
 swift ../scripts/hid_rpc_probe.swift --workspace-deepseek
-swift ../scripts/hid_rpc_probe.swift --workspace-super
+swift ../scripts/hid_rpc_probe.swift --workspace-opencode
 swift ../scripts/hid_rpc_probe.swift --workspace-hermes
 swift ../scripts/hid_rpc_probe.swift --workspace-codex
 ```
@@ -420,10 +425,10 @@ CoreBluetooth UUID, so another same-name peripheral is ignored.
 The companion sends the percentage and reset fields documented in
 [`docs/COMPANION_PROTOCOL.md`](../docs/COMPANION_PROTOCOL.md) over the private
 quota GATT service. In a real `--watch` run it additionally sends only the fixed
-`home`/`codex`/`deepseek`/`super`/`hermes` display mode RPC over Report ID 6.
+`home`/`codex`/`deepseek`/`opencode`/`hermes` display mode RPC over Report ID 6.
 Agent status, button events, and voice actions otherwise stay on the Codex Micro HID channel. The companion
 recognizes only fixed radial/dedicated/control events described above and emits
-only fixed Deepseek/SUPER/Hermes process-targeted key sequences. Deepseek's
+only fixed Deepseek/OpenCode/Hermes process-targeted key sequences. Deepseek's
 plugin performs sidebar thread selection and chat/trajectory toggling inside the
 app; no application content crosses the Companion/HID boundary. It does not capture keyboard text. It does not read or transmit project names, session titles,
 windows, Spaces, workspace state, credentials, prompts, conversation content,
@@ -441,8 +446,8 @@ and local watch haptics do not prove navigation delivery.
 
 ## Optional task notification adapters
 
-The [private notification bridge](TASK_NOTIFICATIONS.md) is opt-in via `--notifications-dir` and remains independent of quota/HID/navigation. [Source-native adapters](../notifications/README.md) provide Codex completion callbacks, separate DSH Host audit/projection observers, a strict SUPER native lifecycle collector and Hermes agent hooks. They keep generic display text and opaque native identities in a private Mac directory; they do not copy prompts, commands or transcripts into tracked files or BLE identity fields.
+The [private notification bridge](TASK_NOTIFICATIONS.md) is opt-in via `--notifications-dir` and remains independent of quota/HID/navigation. [Source-native adapters](../notifications/README.md) provide Codex completion callbacks, separate DSH Host audit/projection observers, a strict OpenCode native lifecycle collector and Hermes agent hooks. They keep generic display text and opaque native identities in a private Mac directory; they do not copy prompts, commands or transcripts into tracked files or BLE identity fields.
 
-Every current native adapter disables native decisions. The OPEN consumer routes only identity-bound open requests and reports an exact-session request or an explicit application-activation fallback; neither clears nor approves a native request. No hooks, external profiles, apps or providers are changed automatically. Source/fixture tests, SUPER no-model envelope observation, live native installation and C152 physical delivery are distinct validation layers. See the adapter guide before enabling an integration.
+Every current native adapter disables native decisions. The OPEN consumer routes only identity-bound open requests and reports an exact-session request or an explicit application-activation fallback; neither clears nor approves a native request. No hooks, external profiles, apps or providers are changed automatically. Source/fixture tests, OpenCode no-model envelope observation, live native installation and C152 physical delivery are distinct validation layers. See the adapter guide before enabling an integration.
 
 After opting into native Codex notify, add `--native-codex-notifications` together with `--watch --notifications-dir ...` to suppress duplicate legacy Codex completion alerts while the dedicated channel is fresh. This defaults off, preserves status LEDs, and restores legacy alerts after 15 seconds of stale/disconnected delivery. Physical duplicate-alert acceptance remains outstanding.

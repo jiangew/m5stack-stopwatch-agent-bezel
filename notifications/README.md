@@ -10,7 +10,7 @@ Installed stock native approval/choice support remains **false**. Default adapte
 | --- | --- | --- | --- | --- |
 | Codex | `notify` JSON argument, `agent-turn-complete` only | Exact thread + turn; exact read-only native metadata verifies roots, explicit allowlist fallback | `codex://threads/<thread-id>` | CLI 0.163.0-alpha.10.2 / desktop 26.1013.40934 source + fixtures; notify not installed or observed live. Failure, input and approval events unsupported. |
 | DeepSeek | Independent Host Cordis `session/event`; native userQuestions projection | Exact root Session + turn + approval audit UUID; `approval/decided` supplies allowed/declined/cancelled; input projection supplies cleared/answered | App activation only | 0.2.1-rc.2 rich content native-contract fixture; this content candidate is not installed/live tested. Default observer does not own approvals; explicit patched extension is separately module-tested. |
-| SUPER | Native `sc agent subscribe` for explicitly selected root stable target IDs | Native lifecycle sequence identifies observed attention; no native approval request ID; current ordinary-question API explicitly forbids approvals | `sc chat select` only with explicit verified Chat UI session binding; otherwise activation | ac45e7aa actual ready/target_closed envelopes captured using isolated no-model QA terminal. Other event variants are source-backed fixtures, not live model-run acceptance. |
+| OpenCode | Background service `GET /api/event`: execution lifecycle and permission events | `sessionID` from the native event plus the execution/permission event id; `permission.replied` resolves | App activation only; the `opencode://` exact link is unverified | 2.4.5 structure-only live capture (27 event types) and synthetic fixtures; `permission.*` payloads not observed live; not installed or watch-accepted |
 
 The collector receives genuine native callbacks or native CLI streams; manually sending JSON to `relay.py` is only a developer ingress. Existing desktop sessions are covered only **after** the corresponding opt-in callback/plugin/collector is loaded. No transcript scanning, terminal-output guessing, keystroke approval, duplicate app-server, or replacement backend is used.
 
@@ -26,7 +26,7 @@ python3 notifications/adapters/relay.py --directory /ABSOLUTE/PRIVATE/notificati
 
 Only identity-bound `open` decisions are consumed. Approval/choice decisions are never claimed by these notification-only adapters. Routing records live in private `adapter-routes/`, use the same no-follow owner/mode checks, and are bounded to 256 records. Full inventory causes a content-free error and stops publication; it never evicts a live native request. Stop adapters and companion before explicitly archiving/resetting an old runtime directory. Real events, routing IDs and logs must stay outside the repository.
 
-OPEN reports `exact-session-open-requested`, `application-activation-requested`, or `open-failed`. A successful OS/CLI dispatch is not proof that the user saw the session. DSH fallback and unbound SUPER fallback **never** report exact-session navigation. Opening does not emit a resolved native approval.
+OPEN reports `exact-session-open-requested`, `application-activation-requested`, or `open-failed`. A successful OS/CLI dispatch is not proof that the user saw the session. DSH and OpenCode fallbacks **never** report exact-session navigation. Opening does not emit a resolved native approval.
 
 ## Codex native notify
 
@@ -130,23 +130,41 @@ Ownership upgrades the generic observation to revision 2; heartbeat and committe
 
 The dedicated duplex relay claims private-file decisions once; generic Publisher.forward still rejects all canDecide claims. A separate OPEN consumer re-reads the current route and claims under the same inventory lock used by renewal. Per-identity kernel ownership locks protect live native callbacks even after the 15-second decision lease expires; exact OPEN still reaches the owner, invokes the native continuation, and only then releases the routing lock and requests activation. Allow/decline remain forbidden after lease expiry. The original 60-second ownership window cannot renew: a child reaching it disables the channel, withdraws capabilities and releases its locks, and the parent delegates once when scheduled. Graceful exit also withdraws capabilities; a killed child's locks release automatically, allowing generic OPEN after the old decision lease. Routing and stable no-follow owner-lock files are each bounded to256. Relay restart never restores ownership from persisted routes. The actual native tests run real verified Cordis/Registry/Bash/ApprovalService with an inert shell; OS-opening process tests use an inert runner. These establish source/module behavior only.
 
-## SUPER native collector
+## OpenCode event-stream collector
 
-Use the installed bundled CLI. Discover exact root stable IDs using native `sc agents list --worktree /ABSOLUTE/WORKTREE --output json`; the collector repeats this metadata check and rejects known child targets. Run from the checkout root:
+The collector subscribes to the local OpenCode background service event stream
+(`GET /api/event`, filtered by repeated `types=` parameters) and maps execution
+lifecycle and permission events onto the bridge. It reads the service address and
+password from `~/.local/state/opencode/service.json`, refuses any non-loopback
+address and never logs the password. Run from the checkout root:
 
 ```sh
-python3 notifications/adapters/super_collector.py \
-  --directory /ABSOLUTE/PRIVATE/notifications \
-  --worktree /ABSOLUTE/WORKTREE --target NATIVE_STABLE_TARGET_ID
+python3 -m notifications.adapters.opencode_collector \
+  --directory /ABSOLUTE/PRIVATE/notifications
 ```
 
-Repeat `--target` for multiple roots in that worktree. Optional `--chat-session NATIVE_STABLE_TARGET_ID=NATIVE_CHAT_SESSION_ID` enables exact Chat UI OPEN only after verifying the native binding; terminal targets use app activation. Models never identify a task. No session, prompt or workspace is created by the collector.
+`--service` selects another registration file. OpenCode Desktop and the CLI share
+one background service (observed 2026-12-08: a session run in the desktop app was
+listed by the shared service), so one collector covers both.
 
-The installed app is now 15aae8f8; its help/static contract supports ordinary question answers but explicitly forbids approval answers. A content-minimized question getter and request closure remain unvalidated. Current lifecycle runtime compatibility needs revalidation; no current 15aae8f8 lifecycle acceptance is claimed.
+- `session.execution.succeeded` → `done`; `session.execution.failed` and
+  `session.execution.interrupted` → `failed`. These three were observed live on
+  2.4.5 with `data.sessionID`. The documented `session.idle` was not emitted when a
+  session went idle, so it is not used.
+- `permission.asked` → a read-only `approval` attention (`canDecide:false`);
+  `permission.replied` → resolved. These two are documented types whose payloads
+  have not been observed live; the decoder is provisional and fails closed on an
+  envelope it does not recognise.
+- The title is the session title from native metadata (`GET /api/session/:id`),
+  bounded to 48 characters, falling back to `OpenCode task`; the project is the
+  event directory's name. No message content is read.
+- The stream is volatile by contract: after a disconnect the collector reconnects
+  with backoff and never replays or infers what it missed. A start missed while
+  offline is not invented; the terminal event's own id becomes the run id.
+- OPEN activates `ai.opencode.desktop` and reports `application-activation-requested`.
+  The `opencode://` exact-session link is unverified, so exact navigation is never claimed.
 
-The validated ac45e7aa stream is a flat event with exactly `sequence`, `stable_target_id`, `type`, `timestamp_ms`, `worktree_path`; its initial ready frame is `{kind:"ready",sequence,targets}`. Unknown wrappers, extra fields (including unverified `run_id` extensions), malformed records and CLI errors stop ingestion with a content-free diagnostic. It does not guess a newer schema or continue under a stale contract. Completion/error/cancel are distinct, another target is ignored, and pending attention is cleared only by a terminal native lifecycle outcome for that exact target. Attention has no native approval identity, so no decision or invented accepted outcome is exposed.
-
-The collector starts live. If it disconnects, stop/reinspect native state and restart; it does not fabricate events missed while offline or treat idle as completion. The app must already run and native provider lifecycle hooks must support that target. The actual QA observed ready and target_closed from a temporary `sleep; true` terminal; no model task was submitted. `task_complete` and provider-specific approval/input coverage still need a synthetic native model-run acceptance test. See [native CLI automation](https://super.engineering/docs/cli-local-api/).
+super.engineering is retired with its collector; a `super` event is rejected.
 
 ## Retired Hermes source
 
@@ -165,7 +183,7 @@ sh notifications/test.sh
 sh scripts/test_task_notifications.sh
 ```
 
-Set DSH_NATIVE_MODULES to an explicit external pinned node_modules tree to include the temporary-tree patched native acceptance in notifications/test.sh (otherwise it reports that acceptance as not run). The adapter suite runs Python/Node tests plus callback→private filesystem→real Swift broker tests, including cleared native audit outcomes, monotonic resolution timestamps, child/tool exclusion, multiple sessions, no false acceptance, OPEN routing, and symlink/mode rejection. Persistent SUPER stream tests deliver batched frames before EOF and isolate partial frames across roots. Routing capacity is serialized across callback processes with an owner-only, single-link, no-follow lock; its file does not consume the 256-record capacity, and existing identities remain writable at capacity. It never installs plugins or calls a model. The source protocol and installed artifact pins are documented above; current private inspection notes stay in the ignored task work area.
+Set DSH_NATIVE_MODULES to an explicit external pinned node_modules tree to include the temporary-tree patched native acceptance in notifications/test.sh (otherwise it reports that acceptance as not run). The adapter suite runs Python/Node tests plus callback→private filesystem→real Swift broker tests, including cleared native audit outcomes, monotonic resolution timestamps, child/tool exclusion, multiple sessions, no false acceptance, OPEN routing, and symlink/mode rejection. Routing capacity is serialized across callback processes with an owner-only, single-link, no-follow lock; its file does not consume the 256-record capacity, and existing identities remain writable at capacity. It never installs plugins or calls a model. The source protocol and installed artifact pins are documented above; current private inspection notes stay in the ignored task work area.
 
 No C152 build/flash/pairing/encrypted GATT/button/haptic/physical notification acceptance is established by these tests. Native plugin installation, exact session opening in each app, existing-session coverage after reload, and end-to-end physical delivery require separate observed acceptance.
 

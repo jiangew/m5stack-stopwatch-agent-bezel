@@ -4,22 +4,26 @@
 
 **Stopwatch AgentBezel C152** 是面向 **M5Stack StopWatch Dev Kit C152**
 的独立、非官方开源四屏控制界面：机器人首页、Codex Micro 兼容面板、DeepSeek Harness
-导航及 super.engineering 项目控制，并提供本地额度面板、可选 USB 麦克风和任务通知。
+导航及 OpenCode 会话导航，并提供本地额度面板、可选 USB 麦克风和任务通知。
 
 Codex Micro 兼容性属于实验性、未文档化功能。多屏体验需要匹配的源码构建 USB-mic
 固件与 Companion。验证仅覆盖一套本地环境，不代表所有桌面应用版本均兼容。
 
 ## 当前版本速览
 
+> **OpenCode 工作区候选（2026-12-09，尚未实机验收）。** 第四屏已由 super.engineering
+> 改为 OpenCode，线协议令牌为 `opencode`：固件与 Companion 必须一起更新。宿主测试与
+> 构建已通过，见[验收记录](docs/superpowers/plans/2026-12-08-opencode-workspace-verification.md)。下列已验收数字仍描述设备上已安装的 2026-10-24 版本。
+
 [2026-10-24 部署与验收记录](docs/superpowers/plans/2026-10-24-trim-home-verification.md)
 覆盖固件源码 `6d27164`、Companion **0.1.4 build19**。明确选择的 USB-mic/Home-IMU
 应用为 **3,381,136 字节**，SHA-256：
 `8308e3537da854a353d1bfbce9eca2d99034ea4f83231af17890c244432d6703`。
 
-- 四屏循环：**首页 → Codex → DSH → Super → 首页**。
+- 四屏循环：**首页 → Codex → DSH → OpenCode → 首页**。
 - 首页共 **13 个形象**：默认大黄蜂头像、六位汽车人、六位霸天虎。
   爵士、热破、声波、闹翻天已退出运行时角色列表；历史源图片保留。
-- Hermes 桌面、通知采集和 OPEN 路由均已退役。通知仅支持 **Codex、DSH、Super**，
+- Hermes 桌面、通知采集和 OPEN 路由均已退役。通知仅支持 **Codex、DSH、OpenCode**，
   参见[退役说明](#hermes-集成退役说明)。
 - 通知保留 **90px 首页角标**、单层阅读页和独立实心 **BACK / OPEN** 双按钮。
   Codex/DSH 模型优先取最后回复，缺失时回退会话配置；界面不加“配置”前缀。
@@ -30,7 +34,7 @@ Codex Micro 兼容性属于实验性、未文档化功能。多屏体验需要�
   功耗及长时间稳定性未量化。
 
 手表保留手动选中的桌面。目标在前台时直接操作，未启动或在后台时等待中央点按启动／唤起。
-DSH／Super 关闭最后窗口后恢复 **TAP TO OPEN**，慢速重开在真实窗口就绪后自动恢复操作。
+DSH／OpenCode 关闭最后窗口后恢复 **TAP TO OPEN**，慢速重开在真实窗口就绪后自动恢复操作。
 CODEX 始终保留原仪表盘 UI。已释放的页面滑动使用 200ms 冷却；原有释放门控、专属导航
 及启动保护保持。
 
@@ -83,27 +87,27 @@ USB 麦克风和 Codex 完成提示音保持。首页亮屏且 Companion 就绪�
 退役角色的源图片保留用于来源追溯，不属于当前运行时列表。
 
 <table>
-  <tr><th>Codex Micro</th><th>DSH</th><th>super.engineering</th></tr>
+  <tr><th>Codex Micro</th><th>DSH</th><th>OpenCode</th></tr>
   <tr>
     <td width="33%"><img src="artifacts/dashboard-preview-v2-round.png" alt="Codex Micro 控制、额度与电量面板"></td>
     <td width="33%"><img src="artifacts/deepseek-workspace-preview.png" alt="DSH CYCLE、PREV、NEXT、VIEW 控件"></td>
-    <td width="33%"><img src="artifacts/super-workspace-preview.png" alt="SUPER 四色圆形控件和状态圆环"></td>
+    <td width="33%"><img src="artifacts/opencode-workspace-preview.png" alt="OpenCode 四色圆形控件和状态圆环"></td>
   </tr>
 </table>
 
-**左滑循环：首页 → Codex / ChatGPT → DSH → Super → 首页。**
+**左滑循环：首页 → Codex / ChatGPT → DSH → OpenCode → 首页。**
 Codex / ChatGPT 入口使用 `com.openai.codex`，只算一个目标。左滑选择桌面，中央点按
 启动或唤起等待中的应用。返回首页不改变 Mac 前台；失败目标不会自动跳过，中央重试、
 左滑继续循环。
 
-| 输入 | 机器人首页 | Codex Micro | DSH | Super |
+| 输入 | 机器人首页 | Codex Micro | DSH | OpenCode |
 | --- | --- | --- | --- | --- |
 | 左实体键 / 右实体键 | 无动作¹ | Push to talk / Voice Chat | 无动作¹ | 无动作¹ |
 | 中央短点 | 按压轻缩／角色回应＋短震 | 待启动时启动／重试；操作页 Send | 待启动时启动／重试；操作页无动作 | 待启动时启动／重试；操作页无动作 |
-| 左滑 | 选择 Codex | 选择 DSH | 选择 Super | 进入首页 |
-| 上滑 | 随机汽车人（同阵营排除当前） | 应用现有映射 | 上一条 thread | 上一个项目 |
-| 下滑 | 随机霸天虎（同阵营排除当前） | 应用现有映射 | 下一条 thread | 下一个项目 |
-| 右滑 | 大黄蜂头像 | 应用现有映射 | 对话／轨迹切换 | 下一个会话 Tab |
+| 左滑 | 选择 Codex | 选择 DSH | 选择 OpenCode | 进入首页 |
+| 上滑 | 随机汽车人（同阵营排除当前） | 应用现有映射 | 上一条 thread | 上一个会话 |
+| 下滑 | 随机霸天虎（同阵营排除当前） | 应用现有映射 | 下一条 thread | 下一个会话 |
+| 右滑 | 大黄蜂头像 | 应用现有映射 | 对话／轨迹切换 | 开关右侧面板 |
 | 电源操作 | 桌面休眠 / 旅行关机 | 相同 | 相同 | 相同 |
 
 ¹ 专属屏幕和设备侧隔离需要用户明确选择、且匹配的 `usb-mic` 固件。
@@ -135,7 +139,7 @@ ChatGPT Desktop 仅暴露一个 Mic key，而非单独的 `ACT10` 和 `ACT11`：
 ## DeepSeek Harness 工作区
 
 **DSH** 通过准确的应用 bundle `com.deepseek.dsh` 激活桌面客户端，不打开浏览器 URL
-或 CLI。从 Codex 左滑进入；从 DSH 左滑选择 SUPER。四色圆形布局与 SUPER 一致：
+或 CLI。从 Codex 左滑进入；从 DSH 左滑选择 OpenCode。四色圆形布局与 OpenCode 页一致：
 上 PREV、下 NEXT、右 VIEW、左 CYCLE。上/下按侧栏顺序选上一条/下一条已有 thread，
 到项目边界继续相邻项目；右滑在当前主工作窗口“对话／轨迹”之间切换。未启动时中央用于启动／重试；
 真实激活后的中央及实体操作键无动作。待启动／启动中／错误页仅允许左滑和有效的中央启动，不发送导航键。
@@ -150,13 +154,16 @@ ChatGPT Desktop 仅暴露一个 Mic key，而非单独的 `ACT10` 和 `ACT11`：
 
 激活失败不跳过目标；共享 5 秒心跳、15 秒租约和回首页机制。额度仍为 Codex 额度。
 
-## super.engineering 工作区
+## OpenCode 工作区
 
-识别运行中应用时兼容当前 bundle `engineering.super.app` 和旧 bundle
-`com.zarifpour.superconductor`；启动缺失应用时使用当前 bundle。在应用快捷键中配置：
-Previous Project = `Control-Option-Up`、Next Project = `Control-Option-Down`、
-Next Tab = `Control-Option-Right`。上/下/右仅定向发送给该前台进程。
-左滑返回首页，不改变 Mac 前台。
+这一屏控制 **OpenCode 桌面版**（`ai.opencode.desktop`）；Companion 在应用缺失时启动、
+运行时激活。上/下按会话列表移动，右滑打开或关闭右侧面板。发送的是 OpenCode 自带的
+默认快捷键：`session.previous` = Option-Up、`session.next` = Option-Down、
+右侧面板开关 = Command-Shift-Y（依据 OpenCode Desktop 2.4.5）。除非在
+Settings > Shortcuts 改过默认键位，否则无需任何应用内配置；改过默认键位后固定按键会失效。
+上/下/右仅定向发送给该前台进程。左滑返回首页，不改变 Mac 前台。
+
+super.engineering 已退役：其 bundle 标识不再映射到任何工作区，通知采集器也已移除。
 
 ## Hermes 集成退役说明
 
@@ -177,14 +184,14 @@ Hermes Desktop 已退出可选桌面及通知来源，采集器和 OPEN 路由�
    权限变更后重启原 Companion LaunchAgent。
 4. 在源码验证、备份及当次准确端口刷写确认后，再安装匹配的 Companion 和明确选择的 USB-mic 固件。
 
-DSH/SUPER 使用四个实心圆形控件与中央细状态圆环，统一采用 Codex 的黑底与 Space Mono 字体。
+DSH/OpenCode 使用四个实心圆形控件与中央细状态圆环，统一采用 Codex 的黑底与 Space Mono 字体。
 圆环仅表示连接状态，不表示额度或进度。待启动时上／下／右控件置灰，左滑与中央输入区域保持原有规则。电池图标与百分比作为
 整体居中显示在标题和连接状态下方，也覆盖未知电量和三位数百分比。每次本地有效滑动从
 12 色池中抽取四种不同控件颜色，每个方向不沿用自己的上一次颜色；文字根据底色切换明暗，有效滑动时控件短暂变暗。
 配色反馈独立执行 800ms 冷却；重绘、心跳、额度变化和 Dock/Command-Tab 切换不换色。
 换色只是本地输入反馈，不证明 Mac 快捷键执行成功。
 
-通知角标数字和文字采用抗锯齿 Space Mono，来源名称仅为 Codex、DSH、Super。
+通知角标数字和文字采用抗锯齿 Space Mono，来源名称仅为 Codex、DSH、OpenCode。
 单层页面、模型来源及隐私边界见[可选任务通知](#可选任务通知)。
 
 所有桌面保留手表的手动选择，目标退到后台时进入同一 Agent 的中央唤起状态。
@@ -192,7 +199,7 @@ DSH/SUPER 使用四个实心圆形控件与中央细状态圆环，统一采用 
 前台变化不唤醒屏幕；禁用短点和实体控制也不唤醒方向桌面，真实滑动可以唤醒，
 但该次唤醒滑动不同时执行看不见的操作。中央长按及红色电源行为保留。
 
-DSH/SUPER 隔离 Agent、Send、ChatGPT 麦克风/语音按键；模式切换释放已按住的控制，
+DSH/OpenCode 隔离 Agent、Send、ChatGPT 麦克风/语音按键；模式切换释放已按住的控制，
 不补发过期完成提示，USB 麦克风端点持续可用。
 MainActor 路由在发送前校验前台 PID/bundle，只投递固定的进程定向按键，
 不使用全局键盘注入，不读取应用内容。
@@ -219,7 +226,7 @@ USB-C 线，以及已登录且支持 Codex Micro 的 ChatGPT Desktop。本移植
 
 | 体验 | 固件 | 包含功能 |
 | --- | --- | --- |
-| 上文完整四屏 AgentBezel | 明确选择 `pio run -d usb-mic`＋匹配的源码构建 Companion | 角色回应首页、Codex、DSH、SUPER、纯输入 USB 麦克风 |
+| 上文完整四屏 AgentBezel | 明确选择 `pio run -d usb-mic`＋匹配的源码构建 Companion | 角色回应首页、Codex、DSH、OpenCode、纯输入 USB 麦克风 |
 | 基础 Codex 兼容面板 | `pio run -e m5stack-stopwatch` | Codex 面板和 BLE 控制，使用 Mac 所选麦克风；不含多屏首页及角色选择 |
 
 已实机验收的倾斜版本还需要明确选择独立 `usb-mic` 项目中的
@@ -231,7 +238,7 @@ USB-C 线，以及已登录且支持 Codex Micro 的 ChatGPT Desktop。本移植
 
 ```text
 请在我的 M5Stack StopWatch Dev Kit C152 上安装四屏 AgentBezel。
-我选择独立 USB-mic 固件及匹配的 Companion，包含首页、Codex、DSH、SUPER。
+我选择独立 USB-mic 固件及匹配的 Companion，包含首页、Codex、DSH、OpenCode。
 首页点按播放静音角色回应并轻震。
 
 开始前完整阅读 AGENTS.md 和 README.zh-CN.md。请自主完成安装流程，但严格遵守：
@@ -251,9 +258,9 @@ USB-C 线，以及已登录且支持 Codex Micro 的 ChatGPT Desktop。本移植
    CoreBluetooth UUID，再把真实额度写入绑定到这一台设备。
 9. 如果我同意开机自动运行，只在本机生成 app wrapper 和 LaunchAgent。路径、UUID、
    日志和生成的 app 都不能进入 Git。
-10. 引导我完成 Companion 输入监控/辅助功能、SUPER 快捷键及可选的人工 Space 分配；
+10. 引导我完成 Companion 输入监控/辅助功能、OpenCode 默认快捷键及可选的人工 Space 分配；
     不静默改权限或应用设置，保留原有 LaunchAgent 配置和私有设备绑定。
-11. 验证四屏循环、角色选择、DSH／SUPER 中央启动及导航、Codex 原操作、
+11. 验证四屏循环、角色选择、DSH／OpenCode 中央启动及导航、Codex 原操作、
     输入隔离、熄屏/重连、额度及短时间本地麦克风录音；验收后删除录音。
 12. 未提供有权使用的本地音频时保持公开构建静音，不上传私有语音。
     只把真机实际观察到的结果记为通过，替换前保留匹配的固件及 Companion 备份。
@@ -268,7 +275,7 @@ Codex 负责终端工作；用户仍需确认缺失工具和准确刷机操作�
 蓝牙** 中配对 **Codex Micro**，并在 **系统设置 > 隐私与安全性 > 输入监控** 中
 允许 **ChatGPT**，随后退出并重新打开 ChatGPT。请在 **ChatGPT Desktop >
 Settings > Codex Micro** 配置动作。基础安装需要为本地构建的 companion 授予蓝牙
-访问；可选 DSH/SUPER 阶段还需要为 `CodexWatchCompanion.app` 开启输入
+访问；可选 DSH/OpenCode 阶段还需要为 `CodexWatchCompanion.app` 开启输入
 监控和辅助功能。
 
 从源码构建额度 companion，运行 demo discovery，并且只将真实写入绑定到该 Mac
@@ -303,7 +310,7 @@ Swift `CodexWatchCompanion` 使用用户现有的本地登录上下文启动本�
 reset 倒计时，认证信息保留在 Mac。
 
 真实 `--watch` 中，工作区控制通过 vendor HID Report ID 6 发送固定的 `home`、`codex`、
-`deepseek`、`super` 显示模式及固定启动／导航枚举。前台 PID／bundle 和有限的辅助功能
+`deepseek`、`opencode` 显示模式及固定启动／导航枚举。前台 PID／bundle 和有限的辅助功能
 窗口句柄／角色仅在本机检查；工作区导航不读取标题、任务文本、窗口内容或应用设置，
 不使用全局按键注入、私有 Space API、shell 或 AppleScript。
 
@@ -404,12 +411,12 @@ swift build -c release
 
 ### 可选工作区导航不可用
 
-- 检查 DSH bundle `com.deepseek.dsh`、SUPER bundle `engineering.super.app`
-  （旧版 `com.zarifpour.superconductor`）、物理键盘快捷键及可选的
+- 检查 DSH bundle `com.deepseek.dsh`、OpenCode bundle `ai.opencode.desktop`、
+  物理键盘快捷键及可选的
   [DSH 导航插件](deepseek-plugin/README.md)。
 - 确认输入监控、辅助功能以及已安装 Companion **0.1.4 build19** 的身份。进程运行不代表
   窗口已就绪；先选择对应桌面，等待时点中央启动／唤起。
-- Companion 与固件必须匹配：当前四屏循环从 Super 返回首页，不应出现 Hermes。
+- Companion 与固件必须匹配：当前四屏循环从 OpenCode 返回首页，不应出现 Hermes。
   排查混装版本时以[当前验收记录](docs/superpowers/plans/2026-10-24-trim-home-verification.md)为准。
 - 通知 OPEN 需检查对应来源的适配器与路由；只有已验证路由会精确打开任务，其余激活应用。
   BACK 是独立控件，不应触发 OPEN。
@@ -425,7 +432,7 @@ swift build -c release
    将其中部分 BLE 兼容层改编到 M5Stack StopWatch C152，并进一步加入 StopWatch
    UI、电源逻辑、额度 Companion 和可选 USB 麦克风；本仓库直接建立在这套代码基础上。
 3. **Stopwatch AgentBezel C152** 延续 StopWatch 代码线，增加 Codex Micro、
-   DSH 与 super.engineering 工作区、Companion 前台联动和独立方向屏幕，
+   DSH 与 OpenCode 工作区、Companion 前台联动和独立方向屏幕，
    并增加机器人首页、可选任务通知及 USB 麦克风优先处理；历史版本曾包含 Hermes。
 
 这里描述的是实现谱系，并不表示这些仓库是运行时包依赖，也不表示它们彼此存在官方
@@ -449,8 +456,8 @@ OpenAI 关于原始设备的说明见
 
 [原生适配器](notifications/README.md)通过
 [私有 Companion 文件桥](companion/TASK_NOTIFICATIONS.md)接入任务完成和仅用于返回 Mac
-的审批／输入提醒。目前入口为 Codex notify、独立 DeepSeek Host observer 和 SUPER
-lifecycle CLI，均须显式安装或运行；Hermes 已退役。
+的审批／输入提醒。目前入口为 Codex notify、独立 DeepSeek Host observer 和 OpenCode
+事件流采集器，均须显式安装或运行；Hermes 已退役。
 
 首页保留 90px 通知角标。只读通知采用单层阅读页，提供独立实心 **BACK / OPEN** 双按钮，
 点击正文不进入重复详情层；上下滑浏览通知。BACK 独立返回，OPEN 请求在 Mac 导航，
@@ -459,7 +466,7 @@ lifecycle CLI，均须显式安装或运行；Hermes 已退役。
 
 当前所有原生适配器均为 `canDecide:false`。阅读、忽略和 OPEN 不会批准、拒绝或回答原生
 请求。仅核对过的原生路由请求精确任务导航，其余回退到激活应用。本次实机验收包括三个
-支持来源的合成通知和真实 Codex 精确任务 OPEN，不代表已验证 DSH／Super 精确任务路由。
+支持来源的合成通知和真实 Codex 精确任务 OPEN，不代表已验证 DSH／OpenCode 精确任务路由。
 真实事件、ID、日志和回复摘录必须保留在仓库外。
 
 [2026-10-24 验收](docs/superpowers/plans/2026-10-24-trim-home-verification.md)为当前基线。
