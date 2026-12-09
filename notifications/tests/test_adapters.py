@@ -168,6 +168,24 @@ for line in sys.stdin:
         with self.assertRaises(ValueError):
             self.pub.publish('super', 'retired', 't', 'r', 'done', 'Done', 'Done')
 
+    def test_retired_super_routes_are_pruned_and_do_not_block_the_open_consumer(self):
+        # A real installation kept 256 route records, many of them from the
+        # retired source; the OPEN consumer must still start and drain nothing.
+        from notifications.adapters.runtime import _key
+        live = self.pub.publish('codex', 'live', 't', 'r', 'done', 'Done', 'Done')
+        retired = None
+        for index in range(3):
+            retired = dict(live, source='super', requestId='old-%d' % index, eventId='old-%d' % index)
+            path = self.directory / 'adapter-routes' / _key(retired)
+            path.write_text(json.dumps({'event': retired, 'storedSession': None})); path.chmod(0o600)
+        self.pub.publish('opencode', 's', 't', 'r', 'done', 'Done', 'Done')
+        self.assertEqual(consume_open(self.directory, runner=lambda command: self.fail('unexpected open'), now=1000), [])
+        self.assertEqual({event['source'] for event, _ in RouteStore(self.directory).records()}, {'codex', 'opencode'})
+        self.assertFalse((self.directory / 'adapter-routes' / _key(retired)).exists(),
+                         'retired SUPER routes must not consume capacity')
+        with self.assertRaises(ValueError):
+            RouteStore(self.directory).command(retired)
+
 
 
 

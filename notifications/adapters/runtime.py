@@ -18,6 +18,9 @@ _spec.loader.exec_module(bridge)
 SAFE_TARGET = re.compile(r'[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}\Z')
 BUNDLES = {'codex': 'com.openai.codex', 'deepseek': 'com.deepseek.dsh',
            'opencode': 'ai.opencode.desktop'}
+# Sources no longer produced. Their stored routes are pruned on load so they
+# neither consume capacity nor block the OPEN consumer.
+RETIRED_SOURCES = frozenset({'hermes', 'super'})
 
 
 def target(value):
@@ -75,7 +78,7 @@ class RouteStore:
         for name in self._names(fd):
             record = bridge._read(fd, name)
             raw = record.get('event') if isinstance(record, dict) else None
-            if isinstance(raw, dict) and raw.get('source') == 'hermes':
+            if isinstance(raw, dict) and raw.get('source') in RETIRED_SOURCES:
                 try: matches = _key(raw) == name
                 except (KeyError, TypeError, ValueError): matches = False
                 if matches:
@@ -181,7 +184,7 @@ class RouteStore:
                 for name in sorted(names):
                     record = bridge._read(fd, name)
                     if set(record) != {'event', 'storedSession'}: raise ValueError('invalid route record')
-                    if isinstance(record['event'], dict) and record['event'].get('source') == 'hermes':
+                    if isinstance(record['event'], dict) and record['event'].get('source') in RETIRED_SOURCES:
                         continue
                     event = bridge.validate_event(record['event'])
                     if _key(event) != name: raise ValueError('route identity mismatch')
