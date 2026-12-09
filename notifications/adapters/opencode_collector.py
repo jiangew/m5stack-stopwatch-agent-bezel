@@ -60,9 +60,12 @@ def load_service(path):
     return url.rstrip('/'), password
 
 
+def _authorization(password):
+    return 'Basic ' + base64.b64encode(('opencode:' + password).encode()).decode()
+
+
 def _headers(password):
-    return {'Authorization': 'Basic ' + base64.b64encode(('opencode:' + password).encode()).decode(),
-            'Accept': 'text/event-stream'}
+    return {'Authorization': _authorization(password), 'Accept': 'text/event-stream'}
 
 
 def open_stream(url, password, types=EVENT_TYPES, timeout=120):
@@ -121,35 +124,52 @@ def decode(event):
     return ('attention' if kind == 'permission.asked' else 'resolved'), session, request, ''
 
 
-def _project(event):
-    """Directory name of the event location, or ``None``; never message content."""
-    location = event.get('location')
-    directory = location.get('directory') if isinstance(location, dict) else None
+def _directory_name(directory):
+    """Last path component of a native directory, or ``None``; never message content."""
     if not isinstance(directory, str) or not directory:
         return None
     name = directory.rstrip('/').rpartition('/')[2]
     return name.encode('utf-8')[:64].decode('utf-8', 'ignore') or None
 
 
-def fetch_title(url, password, session_id, timeout=5):
-    """Session title from native metadata, or ``None``. Never message content."""
+def _project(event):
+    """Directory name of the event location, or ``None``."""
+    location = event.get('location')
+    return _directory_name(location.get('directory') if isinstance(location, dict) else None)
+
+
+def fetch_session(url, password, session_id, timeout=5):
+    """Return ``(title, project)`` from native session metadata.
+
+    Each is ``None`` when unavailable. Only the title and the directory name are
+    read; message content is never requested. The service wraps the session in a
+    ``data`` object (observed on 2.4.5); an unwrapped object is accepted too.
+    """
     request = urllib.request.Request(
-        url + '/api/session/' + urllib.parse.quote(session_id, safe=''), headers=_headers(password))
+        url + '/api/session/' + urllib.parse.quote(session_id, safe=''),
+        headers={'Authorization': _authorization(password), 'Accept': 'application/json'})
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
             payload = json.loads(response.read(MAX_FRAME + 1).decode('utf-8'))
     except (OSError, ValueError):
-        return None
-    title = payload.get('title') if isinstance(payload, dict) else None
+        return None, None
+    if isinstance(payload, dict) and isinstance(payload.get('data'), dict):
+        payload = payload['data']
+    if not isinstance(payload, dict):
+        return None, None
+    title = payload.get('title')
     if not isinstance(title, str) or not title.strip():
-        return None
-    return title.strip()[:MAX_TITLE]
+        title = None
+    location = payload.get('location')
+    project = _directory_name(location.get('directory') if isinstance(location, dict) else None)
+    return (title.strip()[:MAX_TITLE] if title else None), project
 
 
 class OpenCodeObserver:
-    def __init__(self, publisher, session_title=None):
+    def __init__(self, publisher, session_info=None):
         self.publisher = publisher
-        self.session_title = session_title or (lambda session_id: None)
+        # (title, project) from native session metadata; (None, None) when unavailable.
+        self.session_info = session_info or (lambda session_id: (None, None))
         self.runs = {}      # session id -> execution.started event id
         self.pending = {}   # (session id, request id) -> published read-only attention
 
@@ -164,10 +184,12 @@ class OpenCodeObserver:
         elif action in ('done', 'failed'):
             # A start missed while offline is not invented: the terminal event id stands in.
             run = self.runs.pop(session, native)
-            # Bounded here as well as in fetch_title, whatever supplies the title.
-            title = (self.session_title(session) or 'OpenCode task')[:MAX_TITLE]
+            # Execution events carry no location; the session metadata supplies the project.
+            title, session_project = self.session_info(session)
+            # Bounded here as well as in fetch_session, whatever supplies the title.
+            title = (title or 'OpenCode task')[:MAX_TITLE]
             self.publisher.publish(SOURCE, session, run, 'turn-complete', action, title, detail,
-                                   project=project)
+                                   project=project or session_project)
         elif action == 'attention':
             key = (session, native)
             if key in self.pending or len(self.pending) >= MAX_PENDING:
@@ -189,10 +211,10 @@ class OpenCodeObserver:
                                    project=published.get('project'))
 
 
-def run(args, sleep=time.sleep, opener=open_stream, title_fetcher=fetch_title):
+def run(args, sleep=time.sleep, opener=open_stream, session_fetcher=fetch_session):
     url, password = load_service(args.service)
     observer = OpenCodeObserver(
-        Publisher(args.directory), lambda session_id: title_fetcher(url, password, session_id))
+        Publisher(args.directory), lambda session_id: session_fetcher(url, password, session_id))
     backoff = 1.0
     while True:
         try:

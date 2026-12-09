@@ -59,7 +59,7 @@ class ObserverTests(unittest.TestCase):
         self.clock = 1000
         self.publisher = Publisher(self.directory, now=lambda: self.clock)
         self.titles = {'ses_1': 'Fix login bug'}
-        self.observer = oc.OpenCodeObserver(self.publisher, self.titles.get)
+        self.observer = oc.OpenCodeObserver(self.publisher, lambda sid: (self.titles.get(sid), None))
 
     def published(self):
         # Inbox file names are random UUIDs; order by the bridge's own timestamps.
@@ -100,6 +100,13 @@ class ObserverTests(unittest.TestCase):
                        location={'directory': '/Users/someone/work/stopwatch'})
         self.observer.observe(located)
         self.assertEqual(self.published()[0].get('project'), 'stopwatch')
+
+    def test_project_falls_back_to_the_session_location(self):
+        # Execution events carry no location; the native session metadata does.
+        observer = oc.OpenCodeObserver(self.publisher, lambda sid: ('Fix login bug', 'stopwatch'))
+        observer.observe(event('session.execution.succeeded'))
+        (item,) = self.published()
+        self.assertEqual((item['title'], item['project']), ('Fix login bug', 'stopwatch'))
 
     def test_attention_is_read_only_and_resolves_only_after_the_native_reply(self):
         self.observer.observe(event('permission.asked', id='perm_1'))
@@ -165,6 +172,47 @@ class StreamTests(unittest.TestCase):
                 oc.load_service(registration(data))
             self.assertNotIn('secret-value', str(caught.exception))
 
+    def test_session_lookup_unwraps_data_and_reads_only_title_and_directory(self):
+        class Response:
+            def __init__(self, body):
+                self.body = body
+
+            def read(self, size=-1):
+                return self.body
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+        bodies = [
+            json.dumps({'data': {'id': 'ses_1', 'title': '  Fix login bug  ', 'model': 'm',
+                                 'location': {'directory': '/Users/someone/work/stopwatch'}}}).encode(),
+            json.dumps({'title': 'Unwrapped', 'location': None}).encode(),
+            b'not json',
+        ]
+        seen = []
+
+        def urlopen(request, timeout):
+            seen.append((request.full_url, dict(request.header_items())))
+            return Response(bodies.pop(0))
+
+        original = oc.urllib.request.urlopen
+        oc.urllib.request.urlopen = urlopen
+        try:
+            self.assertEqual(oc.fetch_session('http://127.0.0.1:1', 'secret-value', 'ses_1'),
+                             ('Fix login bug', 'stopwatch'))
+            self.assertEqual(oc.fetch_session('http://127.0.0.1:1', 'secret-value', 'ses_1'),
+                             ('Unwrapped', None))
+            self.assertEqual(oc.fetch_session('http://127.0.0.1:1', 'secret-value', 'ses_1'), (None, None))
+        finally:
+            oc.urllib.request.urlopen = original
+        self.assertEqual(len(seen), 3)
+        self.assertTrue(seen[0][0].endswith('/api/session/ses_1'))
+        self.assertEqual(seen[0][1]['Accept'], 'application/json')
+        self.assertTrue(seen[0][1]['Authorization'].startswith('Basic '))
+
     def test_stream_request_filters_types_with_repeated_parameters(self):
         seen = {}
 
@@ -226,7 +274,8 @@ class RunTests(unittest.TestCase):
                 return Response(iter([line(event('session.execution.failed', event_id='evt_after'))]))
             return Response(iter(['data: {"type":"session.execution.succeeded"}\n']))
 
-        code = oc.run(self.args, sleep=sleeps.append, opener=opener, title_fetcher=lambda *a: 'Title')
+        code = oc.run(self.args, sleep=sleeps.append, opener=opener,
+                      session_fetcher=lambda *a: ('Title', None))
         self.assertEqual(code, 1)
         # Only the dropped stream sleeps before reconnecting; a cleanly ended one does not.
         self.assertEqual((len(opens), sleeps), (3, [1.0]))
