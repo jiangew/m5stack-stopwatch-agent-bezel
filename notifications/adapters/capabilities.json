@@ -34,6 +34,18 @@
         "installed": false,
         "scope": "known complete printable ASCII operation and permission fields within detail192; all other requests delegate"
       }
+    },
+    "opencode": {
+      "pin": "OpenCode background service 2.4.5 (desktop and CLI share it)",
+      "events": [
+        "session.execution.succeeded/failed/interrupted (observed live 2026-12-09, data.sessionID)",
+        "permission.asked/replied (documented type; payload not yet observed live)"
+      ],
+      "rootVerification": "sessionID taken from the native event; only execution and permission types are subscribed",
+      "approval": "attention only, canDecide:false; resolved only after permission.replied",
+      "input": "unsupported",
+      "open": "application activation fallback; the opencode:// exact-session link is unverified",
+      "evidence": "structure-only live capture of 27 event types (2026-12-08/09); 19 synthetic unit tests; not installed or watch-accepted"
     }
   }
 }
