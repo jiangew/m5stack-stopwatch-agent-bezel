@@ -74,6 +74,19 @@ Notification adapters:
 - The `opencode://` deep link format. OPEN therefore activates the app only.
 - The notification collector is not installed and the Companion is not packaged.
 
-## Live collector run
+## Live collector run (2026-12-09)
 
-Pending. This section is filled in only from an observed record.
+A collector running against the real background service published one record
+when this session's turn ended: source `opencode`, kind `done`, state
+`pending`, `canDecide:false`, detail `Turn completed`, request `turn-complete`,
+and the `session.execution.succeeded` event id as the run id. The record landed
+in a 0700 directory with one route record.
+
+That first run used the fallback title `OpenCode task` and no project. The
+session lookup had read the title from the response envelope instead of its
+`data` object. The fix is `10eed1f`. Run live against the same session, the corrected
+lookup returned a title (24 characters) and the project name; an unknown session
+returns neither. A second end-to-end run with the fix is in progress.
+
+Still not observed live: a failed or interrupted execution, a permission
+request, and OPEN activation on the watch.
