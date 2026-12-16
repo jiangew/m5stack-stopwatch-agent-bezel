@@ -85,7 +85,7 @@ export function checkRegistrationContract(modules) {
   // 0.2.0-rc.2 era (unminified) and 0.2.2-rc.5 (minified). A third unknown
   // build matches neither form and fails closed, prompting re-inspection.
   const workspaceMarkers = [
-    ['qa_groupSection', '_7514NG_groupSection'],
+    ['Kjh-qa_groupSection', '_7514NG_groupSection'],
     ['JoiKIa_sessionRow', 'jJkEga_sessionRow'],
     ['JoiKIa_projectRow', 'jJkEga_projectRow'],
     ['"data-row-key":`overflow:${group.key}`', '"data-row-key": `overflow:${group.key}`'],
@@ -94,7 +94,7 @@ export function checkRegistrationContract(modules) {
   for (const alternatives of workspaceMarkers) assert.ok(alternatives.some(marker => workspace.includes(marker)), alternatives.join(' | '));
   const conversation = readFileSync(resolve(modules, '@deepseek-ai/dsh-client-ui-conversation/lib/client.js'), 'utf8');
   const conversationMarkers = [
-    ['Byp6pW_root', 'ST7X_W_root'],
+    ['kiGsTW_root', 'ST7X_W_root'],
     ['"data-conversation-tabs":``', '"data-conversation-tabs": ""'],
     ['slots.entries(`conversation.view`)', 'slots.entries("conversation.view")'],
     ['ctx.configForms.developerTools.enabled.getSnapshot()'],

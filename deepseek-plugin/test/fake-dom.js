@@ -67,12 +67,12 @@ class Document {
 const e = (tag, attrs) => new Element(tag, attrs);
 function fixture() {
   const document = new Document();
-  const frame = document.body.append(e('div', { class: '_6Qf49G_frame' }));
-  const sidebar = frame.append(e('div', { class: '_6Qf49G_sidebarCol' }));
-  const browser = sidebar.append(e('div', { class: '_7514NG_root' }));
-  const tree = browser.append(e('div', { class: '_7514NG_list', role: 'tree' }));
-  const center = frame.append(e('div', { class: '_6Qf49G_centerCol' }));
-  const conversation = center.append(e('div', { class: 'ST7X_W_root', 'data-phase': 'active' }));
+  const frame = document.body.append(e('div', { class: 'PIRFFq_frame' }));
+  const sidebar = frame.append(e('div', { class: 'PIRFFq_sidebarCol' }));
+  const browser = sidebar.append(e('div', { class: 'Kjh-qa_root' }));
+  const tree = browser.append(e('div', { class: 'Kjh-qa_list', role: 'tree' }));
+  const center = frame.append(e('div', { class: 'PIRFFq_centerCol' }));
+  const conversation = center.append(e('div', { class: 'kiGsTW_root', 'data-phase': 'active' }));
   const header = conversation.append(e('header'));
   const tabs = header.append(e('div', { role: 'tablist', 'data-conversation-tabs': '' }));
   const chat = tabs.append(e('button', { role: 'tab', type: 'button', 'aria-selected': 'true' }));
@@ -83,16 +83,16 @@ function fixture() {
   const context = { region: 'editable', modal: null, target: editor };
   const facts = { mainPanel: null, sessionsPhase: 'ready', workspacesPhase: 'ready', developerTools: true, viewIds: ['chat', 'trajectory'] };
   function group(id, parent = tree, expanded = true) {
-    const section = parent.append(e('div', { class: '_7514NG_groupSection' }));
-    const row = section.append(e('div', { class: 'jJkEga_projectRow', role: 'treeitem', 'data-row-key': `workspace:${id}`, 'aria-expanded': String(expanded) }));
+    const section = parent.append(e('div', { class: 'Kjh-qa_groupSection' }));
+    const row = section.append(e('div', { class: 'JoiKIa_projectRow', role: 'treeitem', 'data-row-key': `workspace:${id}`, 'aria-expanded': String(expanded) }));
     row.append(e('span')).append(e('button', { type: 'button' })); // new-thread action must never receive clicks
     return { section, row };
   }
   function session(id, parent = tree, selected = id === 's1') {
-    return parent.append(e('div', { class: 'jJkEga_sessionRow', role: 'treeitem', 'data-row-key': `session:${id}`, 'aria-selected': String(selected) }));
+    return parent.append(e('div', { class: 'JoiKIa_sessionRow', role: 'treeitem', 'data-row-key': `session:${id}`, 'aria-selected': String(selected) }));
   }
   function overflow(id, parent, expanded = false) {
-    return parent.append(e('button', { class: '_7514NG_sessionOverflowButton', type: 'button', 'data-row-key': `overflow:${id}`, 'aria-expanded': String(expanded) }));
+    return parent.append(e('button', { class: 'Kjh-qa_sessionOverflowButton', type: 'button', 'data-row-key': `overflow:${id}`, 'aria-expanded': String(expanded) }));
   }
   return { document, frame, sidebar, browser, tree, center, conversation, header, tabs, chat, trajectory, content, editor, context, facts, group, session, overflow };
 }

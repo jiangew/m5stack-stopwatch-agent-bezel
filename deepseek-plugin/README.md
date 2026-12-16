@@ -142,6 +142,7 @@ node scripts/check-installed-contract.mjs /path/to/dsh/node_modules
 - **检查工具适配**：`host-shortcuts.mjs` 切片改为锚点 + 花括号配平（新宿主是压缩单行模块）；`check-installed-contract.mjs` 的守卫正则与 UI 标记集同时接受两种已知宿主形态（0.2.0-rc.2 unminified、0.2.2-rc.5 minified），未知宿主仍失败关闭。契约检查对新宿主通过：源码与 bundle × 六 profile 全部 3 registered / 3 bound（获准 profile）/ 旧 definition 拒绝。
 - **profile 现状**（`~/.dsh/profiles/desktop`）：0.1.1 已安装（2026-10-12）且在 `dsh.profile.bundles`；用新宿主 `dsh-app-boot` 的 `loadProfileDirectory` + `composeEntries` 复现加载——bundle 层解析成功、组合树含 `agentbezel-navigation` 行；`evaluatePluginCompatibility` 判定无兼容性问题（包内无宿主版本约束）。
 - **契约存活**：8 个 `dsh.client.inject` 包都在；`dsh.client` 声明 schema 未变；宿主注册表对省略 defaults 的处理未变；插件依赖的 DOM 标记（`data-row-key` 四形态、`role=treeitem`、`aria-expanded`、`data-conversation-content/-session`、`data-content-phase`）在新 UI 包里全部存在。
+- **DOM 契约移植（0.1.2）**：手势死的根因是 `SELECTORS` 钉死的 CSS module 哈希类名随宿主 UI 重建全部变化——`baseScope` 第一步在新宿主找不到 frame，全部手势静默 no-op（注册不受影响，所以命令仍在快捷键列表里）。0.1.2 把 11 个哈希移植到 0.2.2-rc.5：`PIRFFq_frame/sidebarCol/centerCol`（layout）、`Kjh-qa_root/groupSection/list/flatList/sessionOverflowButton`（workspace browser）、`JoiKIa_sessionRow/projectRow/archived`（rows）、`kiGsTW_root`（conversation root）。每个 data-* 属性、role、元素类型和结构假设都对照新宿主 lib 逐一验证存活；假 DOM fixture 同步更新，96 个测试全过（含对 0.2.2-rc.5 真实注册表的回归）。
 - **未验证**：渲染器内实际挂载与命令注册（需在应用设置里核对快捷键列表）；桌面键投递与手势端到端。安装后验收清单仍未执行。
 
 ## 核对依据

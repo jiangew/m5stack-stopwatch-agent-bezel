@@ -1,9 +1,11 @@
-// DOM contract pinned to inspected DSH 0.2.0-rc.2. No labels or user content.
+// DOM contract pinned to inspected DSH 0.2.2-rc.5 (2026-12-16; prior pin: 0.2.0-rc.2).
+// Only the CSS-module hashes moved; every data-* attribute, role and structure
+// the adapter reads was re-verified against the 0.2.2-rc.5 lib bundles.
 const SELECTORS = Object.freeze({
-  frame: '._6Qf49G_frame', sidebar: '._6Qf49G_sidebarCol', center: '._6Qf49G_centerCol',
-  browser: '._7514NG_root', group: '._7514NG_groupSection',
+  frame: '.PIRFFq_frame', sidebar: '.PIRFFq_sidebarCol', center: '.PIRFFq_centerCol',
+  browser: '.Kjh-qa_root', group: '.Kjh-qa_groupSection',
   tree: '[role="tree"]', row: '[data-row-key]',
-  conversation: '.ST7X_W_root', tabs: '[data-conversation-tabs]',
+  conversation: '.kiGsTW_root', tabs: '[data-conversation-tabs]',
   content: '[data-conversation-content]',
   obstruction: '[role="dialog"], [role="alertdialog"], [aria-modal="true"], dialog[open], [role="menu"]',
 });
@@ -52,7 +54,7 @@ function treeScope(scope) {
   if (scope.frame.hasAttribute('data-sidebar-collapsed')) return null;
   const browser = one(scope.sidebar, SELECTORS.browser);
   const tree = browser && one(browser, SELECTORS.tree);
-  if (!tree || !visible(tree) || !tree.matches('._7514NG_list, ._7514NG_flatList')) return null;
+  if (!tree || !visible(tree) || !tree.matches('.Kjh-qa_list, .Kjh-qa_flatList')) return null;
   const rows = all(tree, SELECTORS.row);
   if (!rows.length || all(tree, '[role="treeitem"]').length !== rows.filter(row => attr(row, 'role') === 'treeitem').length) return null;
   const keys = new Set();
@@ -63,9 +65,9 @@ function treeScope(scope) {
     keys.add(key);
     const group = element.closest(SELECTORS.group);
     let kind;
-    if (key.startsWith('session:') && key.length > 8 && element.matches('div.jJkEga_sessionRow[role="treeitem"]') && bool(element, 'aria-selected')) kind = 'session';
-    else if (key.startsWith('workspace:') && element.matches('div.jJkEga_projectRow[role="treeitem"]') && bool(element, 'aria-expanded') && group) kind = 'workspace';
-    else if (key.startsWith('overflow:') && element.matches('button._7514NG_sessionOverflowButton') && attr(element, 'type') === 'button' && bool(element, 'aria-expanded') && group) kind = 'overflow';
+    if (key.startsWith('session:') && key.length > 8 && element.matches('div.JoiKIa_sessionRow[role="treeitem"]') && bool(element, 'aria-selected')) kind = 'session';
+    else if (key.startsWith('workspace:') && element.matches('div.JoiKIa_projectRow[role="treeitem"]') && bool(element, 'aria-expanded') && group) kind = 'workspace';
+    else if (key.startsWith('overflow:') && element.matches('button.Kjh-qa_sessionOverflowButton') && attr(element, 'type') === 'button' && bool(element, 'aria-expanded') && group) kind = 'overflow';
     else return null;
     if (!enabled(element)) return null;
     tokens.push({ kind, element, group, key });
@@ -107,7 +109,7 @@ function threadPlan(scope, direction) {
     const reveal = preparation(tree, token.group);
     if (reveal) return { element: reveal.element, kind: 'expand' };
     // Archived rows stay in sidebar order but are not openable; do not jump them.
-    if (token.element.hasAttribute('aria-description') || token.element.matches('.jJkEga_archived')) return null;
+    if (token.element.hasAttribute('aria-description') || token.element.matches('.JoiKIa_archived')) return null;
     return { element: token.element, kind: 'thread' };
   }
   return null; // no wrap

@@ -1,6 +1,6 @@
 {
   "name": "dsh-agentbezel-navigation",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Opt-in AgentBezel existing-thread and Chat/Trajectory browser commands",
   "type": "module",
   "license": "MIT",
@@ -11,15 +11,28 @@
     "./package.json": "./package.json",
     "./cordis.patch.yml": "./cordis.patch.yml"
   },
-  "files": ["lib", "src", "scripts", "test", "cordis.patch.yml", "README.md", "LICENSE", "NOTICE.md"],
+  "files": [
+    "lib",
+    "src",
+    "scripts",
+    "test",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE",
+    "NOTICE.md"
+  ],
   "scripts": {
     "build": "node scripts/build.mjs",
     "test": "node --test test/*.test.js",
     "check:build": "node scripts/build.mjs --check"
   },
-  "engines": {"node": ">=22"},
+  "engines": {
+    "node": ">=22"
+  },
   "dsh": {
-    "bundle": {"patch": "./cordis.patch.yml"},
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
     "client": {
       "platform": "web",
       "inject": [
