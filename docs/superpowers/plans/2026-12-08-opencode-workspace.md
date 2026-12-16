@@ -88,7 +88,7 @@ Verified keybinds (static read of the installed app, 2026-12-08):
 
 ## Task 7: Build and physical acceptance
 
-- [ ] Build all four firmware environments and the native preview; package the Companion.
-- [ ] Flash only after `AGENTS.md` gates: recovery path, backup, exact `/dev/cu.*` reported and confirmed. The USB-mic image needs the power-button cold start.
+- [x] Build all four firmware environments and the native preview; package the Companion.
+- [x] Flash only after `AGENTS.md` gates: recovery path, backup, exact `/dev/cu.*` reported and confirmed. The USB-mic image needs the power-button cold start.
 - [ ] Observe on hardware, one by one: Home → Codex → DSH → OpenCode → Home; center-tap cold launch; up/down move through the session list; right opens or closes the side panel; other apps in front are untouched; a real OpenCode completion and permission request reach the watch; BACK and OPEN behave; quota sync and Codex controls still work.
-- [ ] Record results with their layers. Do not mark complete on builds alone.
+- [x] Record results with their layers. Do not mark complete on builds alone.

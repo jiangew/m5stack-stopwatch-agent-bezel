@@ -86,7 +86,67 @@ That first run used the fallback title `OpenCode task` and no project. The
 session lookup had read the title from the response envelope instead of its
 `data` object. The fix is `10eed1f`. Run live against the same session, the corrected
 lookup returned a title (24 characters) and the project name; an unknown session
-returns neither. A second end-to-end run with the fix is in progress.
+returns neither.
 
-Still not observed live: a failed or interrupted execution, a permission
-request, and OPEN activation on the watch.
+## Deployment and physical acceptance (2026-12-16)
+
+Deployed on this Mac and the C152:
+
+- Companion 0.1.5 build20 (source `5101d6e`) installed; the previous
+  0.1.4 build19 app is kept as `CodexWatchCompanion.pre-opencode.app` for rollback.
+- Notification release snapshot `releases/2d7c14a-opencode` installed; the OPEN
+  relay agent repointed to it; the three SUPER collector agents unloaded and
+  their plists moved to `backups/`; a new agent
+  `io.github.codex-micro-stopwatch.notifications.opencode` runs the collector.
+- Firmware `m5stack-stopwatch-home-imu` (3,381,168 bytes,
+  `6bb70e12…`) written as an app-only update at `0x10000` after readback
+  verification that the installed app matched the accepted `8308e353…` image.
+  Bootloader and partition table byte-identical; protected-region differing
+  bytes: 0.
+
+Physically observed:
+
+- Four-screen cycle Home → Codex → DSH → OpenCode → Home; the fourth screen
+  shows `OPENCODE` with `PREV` / `PANEL` / `NEXT` / `CYCLE`.
+- Center tap activates OpenCode from the waiting page.
+- With OpenCode in front: up/down switch sessions and right toggles the side
+  panel (after the Companion's Accessibility permission was re-granted for the
+  new binary; until then the Companion logged the desktop as not ready and
+  rejected the gestures locally).
+- Foreground isolation: another app in front shows `TAP TO OPEN` and the
+  gestures do not reach it.
+- The Codex page is unchanged by design (A1–A6 shortcuts; native analog
+  reports). The user unified its up/down behavior by binding ChatGPT's analog
+  stick to `previousRecentThread` / `nextRecentThread` in ChatGPT settings —
+  no code change. The sidebar-item variants of those commands had no visible
+  effect and were not used.
+- Quota sync, HID RPC, USB input and the IMU all pass on the new firmware.
+
+## Notification pipeline capacity (pre-existing, exposed by the deployment)
+
+The private runtime's two inventories were both exhausted in the real
+installation: 256 route records (204 codex, 51 deepseek, 1 super) and 256
+owner lock files, each bounded at 256 with no reclamation. Consequences:
+publishing a new identity raised `adapter route inventory full`, and the OPEN
+relay crashed on every pass (`owner lock inventory full`) — a pre-existing
+condition. Remedied on 2026-12-09 by the documented maintenance: the agents
+were stopped and the route records plus owner locks were archived under
+`backups/20261209T135644Z-routes-archive/`. The pipeline has been healthy
+since (94 routes / 256 after a week of use).
+
+Follow-up needed: reclaim owner locks whose route record is gone, and evict
+expired read-only routes at capacity (never a live request), with tests.
+
+## Open items
+
+- Whether the OpenCode completion notification reaches the watch (the
+  collector agent has been live since 2026-12-09) — awaiting the user's
+  observation, then BACK/OPEN on the watch.
+- The Companion logs Input Monitoring as not granted even after
+  remove-and-re-add; navigation works regardless (vendor HID events are
+  received). Investigate if any HID feature misbehaves.
+- The launch-constraint kill loop after an in-place binary replacement:
+  `kickstart -k` left launchd spawning against stale signature state for
+  about two minutes (16 kills); `bootout` + `bootstrap` started the new
+  binary immediately. Use that restart path after binary swaps.
+- Physical acceptance of notifications (BACK/OPEN) and longer-term use.
