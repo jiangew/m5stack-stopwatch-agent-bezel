@@ -178,9 +178,7 @@ uint32_t hapticUntilMs = 0;
 task_notification::Controller taskNotificationUi;
 task_notification::HapticSequence taskNotificationPulses;
 uint32_t lastNotificationVersion=0,lastNotificationProgressDraw=0;
-bool taskBadgeTouch=false,taskBadgeCanOpen=false;
 bool taskTouchOwned=false,taskLeftButtonOwned=false,taskRightButtonOwned=false;
-int taskBadgeX=0,taskBadgeY=0;
 #endif
 uint32_t lastActivityMs = 0;
 uint8_t appliedBrightness = kActiveBrightness;
@@ -712,14 +710,8 @@ void drawScreen() {
       ui.batteryPercent=batteryPercent;ui.charging=charging;
       ui.connected=state.workspaceHostReady;
       ui.powerOverlay=superPowerOverlay();ui.powerHoldProgress=currentPowerHoldProgress();
-#if defined(CODEX_STOPWATCH_TASK_NOTIFICATIONS)
-      ui.notificationBadgeVisible=taskNotificationUi.card().count &&
-          powerOverlay==dashboard::PowerOverlay::None;
-#endif
+      // The Home notification badge is retired: the portrait stays centred.
       robot_home::render(canvas,ui);
-#if defined(CODEX_STOPWATCH_TASK_NOTIFICATIONS)
-      if(ui.notificationBadgeVisible)task_notification::badge(canvas,taskNotificationUi);
-#endif
     } else directional_workspace::render(canvas, superWorkspaceState());
     renderedHealthValid = false;
     renderedWorkspaceModeValid = true;
@@ -1489,7 +1481,7 @@ bool handleTaskNotifications() {
   const auto touch=M5.Touch.getDetail();
   // Capture input ownership before an incoming epoch/empty card can hide the UI.
   // Once a modal swallowed a press, its held/released frames cannot reach HID.
-  const bool ownedTouch=taskBadgeTouch||taskNotificationUi.visible()||taskTouchOwned;
+  const bool ownedTouch=taskNotificationUi.visible()||taskTouchOwned;
   if(ownedTouch&&(touch.wasPressed()||touch.isPressed()))taskTouchOwned=true;
   if(taskNotificationUi.visible()){
     taskLeftButtonOwned=taskLeftButtonOwned||M5.BtnA.wasPressed()||M5.BtnA.isPressed();
@@ -1503,7 +1495,6 @@ bool handleTaskNotifications() {
   const auto latest=codex.notificationSnapshot();
   if(latest.version!=lastNotificationVersion){
     lastNotificationVersion=latest.version;
-    if(latest.ready&&taskNotificationUi.card().g&&latest.card.g!=taskNotificationUi.card().g)taskBadgeCanOpen=false;
     if(latest.ready)taskNotificationUi.receive(latest.card,latest.receivedAt);
     else taskNotificationUi.disconnect();
   }
@@ -1523,22 +1514,7 @@ bool handleTaskNotifications() {
     stopRobotReaction();
 #endif
   }
-  if(!taskNotificationUi.visible()){
-#if defined(CODEX_STOPWATCH_USB_MIC)
-    if(state.workspaceMode==workspace_mode::Mode::Home&&
-        !ownedTouch&&workspaceIdle&&touch.wasPressed()&&taskNotificationUi.badge(touch.x,touch.y)){
-      taskBadgeTouch=true;taskBadgeCanOpen=noteActivity();taskBadgeX=touch.x;taskBadgeY=touch.y;
-    }
-    if(taskBadgeTouch){
-      if(state.workspaceMode!=workspace_mode::Mode::Home)taskBadgeCanOpen=false;
-      if(touch.isPressed()&&(std::abs(touch.x-taskBadgeX)>=20||std::abs(touch.y-taskBadgeY)>=20))taskBadgeCanOpen=false;
-      if(touch.wasReleased()){
-        if(taskBadgeCanOpen){taskNotificationUi.openInbox(now);taskNotificationUi.release(touch.x,touch.y,now);}
-        taskBadgeTouch=false;taskBadgeCanOpen=false;
-      }
-    }
-#endif
-  }else{
+  if(taskNotificationUi.visible()){
     if(touch.wasPressed())taskNotificationUi.press(touch.x,touch.y,now,noteActivity());
     if(touch.isPressed()){
       auto point=M5.Touch.getTouchPointRaw();M5.Display.convertRawXY(&point,1);
@@ -1554,7 +1530,7 @@ bool handleTaskNotifications() {
   if(taskNotificationUi.dirty()||shouldRedraw||progress){
     shouldRedraw=true;lastNotificationProgressDraw=now;drawScreen();
   }
-  return ownedTouch||ownedButtons||taskBadgeTouch||taskNotificationUi.visible();
+  return ownedTouch||ownedButtons||taskNotificationUi.visible();
 }
 #endif
 

@@ -142,7 +142,7 @@ void testPendingProfilesShowPromptWithoutLosingConnectionOrBattery() {
       return std::find(surface.texts.begin(), surface.texts.end(), text) != surface.texts.end();
     };
     const char* title = profile == Profile::Deepseek ? "DSH"
-        : profile == Profile::Hermes ? "HERMES" : "OPENCODE";
+        : profile == Profile::Hermes ? "HERMES" : "OpenCode";
     assert(has(title) && has(item.second) && has("CONNECTED") && has("100%"));
     for (std::size_t i=0;i<4;++i)
       assert(surface.circles[i*2+1][3] == (i==3 ? state.borderColors[i] : kMuted));
@@ -190,7 +190,7 @@ void assertPoint(directional_workspace::Point actual, int expectedX,
 void testDirectionalGeometryAndPalette() {
   using touch_gesture::Direction;
 
-  assert(std::strcmp(directional_workspace::kTitle, "OPENCODE") == 0);
+  assert(std::strcmp(directional_workspace::kTitle, "OpenCode") == 0);
   static_assert(directional_workspace::kWidth == 466);
   static_assert(directional_workspace::kHeight == 466);
   static_assert(directional_workspace::kBackground == 0x0000);
@@ -281,10 +281,10 @@ void testTitlesShareFontAndFitMeasuredInterior() {
         assert(title.text == "DSH" && title.text.size() == 3);
       }
       if (profile == Profile::Opencode) {
-        // OPENCODE is wider than the 178px interior in the shared 46px font.
+        // OpenCode is wider than the 178px interior in the shared 46px font.
         // The renderer shrinks it proportionally and keeps it centred; it
         // must never drop below a readable size or leave the interior.
-        assert(title.text == "OPENCODE");
+        assert(title.text == "OpenCode");
         assert(title.size < 1.0f && title.size >= 0.75f);
       } else {
         assert(title.size == 1.0f);

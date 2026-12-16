@@ -125,13 +125,12 @@ int main(){
   joined.clear();for(auto& s:canvas.strings)joined+=s;
   assert(joined.find("ALLOW ONCE")==std::string::npos);assert(joined.find("OFFLINE")!=std::string::npos);
   for(const auto& item:std::vector<std::pair<const char*,const char*>>{{"codex","Codex"},{"deepseek","DSH"},{"opencode","OpenCode"}}){
-    Card named=c;std::strcpy(named.src,item.first);std::strcpy(named.title,"OPENCODE task");
+    Card named=c;std::strcpy(named.src,item.first);std::strcpy(named.title,"Synthetic task");
     Controller names;names.receive(named,100);names.openInbox(110);
     Canvas frame;render(frame,names,120);
     assert(frame.texts[0].value.find(item.second)==0);
     for(const auto& text:frame.texts)assert(!text.value.empty()&&text.value!="Model A");
-    assert(std::strcmp(names.card().title,"OPENCODE task")==0);
-    if(!std::strcmp(item.first,"opencode"))assert(frame.strings[1]=="OpenCode task");
+    assert(std::strcmp(names.card().title,"Synthetic task")==0);
   }
   Card modeled=c;std::strcpy(modeled.model,"actual-model-version");
   Controller modelRow;modelRow.receive(modeled,100);modelRow.openInbox(110);

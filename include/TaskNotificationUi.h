@@ -108,12 +108,9 @@ inline const char* sourceName(const char* source){
   if(!std::strcmp(source,"opencode"))return "OpenCode";
   return source;
 }
-// Only canonicalize known generated labels; task content remains verbatim.
+// Retired generated labels (SUPER) were canonicalized here; the OpenCode
+// collector sends verbatim session titles or its own "OpenCode task" fallback.
 inline const char* displayTitle(const Card& card){
-  if(!std::strcmp(card.src,"opencode")){
-    if(!std::strcmp(card.title,"OPENCODE task"))return "OpenCode task";
-    if(!std::strcmp(card.title,"OPENCODE needs input"))return "OpenCode needs input";
-  }
   return card.title;
 }
 inline const char* richStatus(const Card& c){

@@ -40,7 +40,6 @@ fixture=<<~CPP
  task_notification::Controller taskNotificationUi;
  task_notification::HapticSequence taskNotificationPulses;
  uint32_t lastNotificationVersion=0,lastNotificationProgressDraw=0;
- bool taskBadgeTouch=false,taskBadgeCanOpen=false;int taskBadgeX=0,taskBadgeY=0;
  bool taskTouchOwned=false,taskLeftButtonOwned=false,taskRightButtonOwned=false;
  unsigned rightPressedAtMs=0,voiceTapBannerUntilMs=0,voiceClicks=0;
  bool voiceTapBannerVisible=false;
@@ -75,65 +74,49 @@ fixture=<<~CPP
      now+=task_notification::kToastMs;handleTaskNotifications();
      touch={};++now;assert(!handleTaskNotifications());
      touch.down=true;touch.held=true;touch.x=378;touch.y=233;++now;
-     assert(!handleTaskNotifications()&&!taskBadgeTouch);
+     assert(!handleTaskNotifications());
      touch.down=false;touch.held=false;touch.up=true;++now;
      assert(!handleTaskNotifications()&&!taskNotificationUi.visible());
      std::puts("PASS dashboard without Home never intercepts an invisible badge");return 0;
    }
  #else
-   if(scenario=="badge-workspaces"){
+   if(scenario=="retired-badge-area-inert"){
      now+=task_notification::kToastMs;handleTaskNotifications();
      touch={};++now;assert(!handleTaskNotifications());
-     // The invisible Home entry must not intercept any Agent desktop touch.
+     // The retired Home badge entry must not intercept any desktop touch, and
+     // a press there no longer opens the Inbox on Home either.
      for(unsigned mode=0;mode<=static_cast<unsigned>(workspace_mode::Mode::OpencodeError);++mode){
        const auto workspace=static_cast<workspace_mode::Mode>(mode);
-       if(workspace==workspace_mode::Mode::Home)continue;
        state.workspaceMode=workspace;
        touch.down=true;touch.held=true;touch.x=378;touch.y=233;++now;
-       assert(!handleTaskNotifications()&&!taskBadgeTouch&&!taskNotificationUi.visible());
+       assert(!handleTaskNotifications()&&!taskNotificationUi.visible());
        touch.down=false;touch.held=false;touch.up=true;++now;
        assert(!handleTaskNotifications()&&!taskNotificationUi.visible());touch={};
      }
-     // Returning Home restores entry; leaving during a press cancels opening
-     // while retaining ownership of that press through release.
-     state.workspaceMode=workspace_mode::Mode::Home;
-     touch.down=true;touch.held=true;touch.x=378;touch.y=233;++now;assert(handleTaskNotifications());
-     state.workspaceMode=workspace_mode::Mode::Opencode;
-     touch.down=false;touch.held=false;touch.up=true;++now;assert(handleTaskNotifications());
-     assert(!taskNotificationUi.visible());touch={};++now;assert(!handleTaskNotifications());
-     state.workspaceMode=workspace_mode::Mode::Home;
-     touch.down=true;touch.held=true;touch.x=378;touch.y=233;++now;assert(handleTaskNotifications());
-     touch.down=false;touch.held=false;touch.up=true;++now;assert(handleTaskNotifications());
-     assert(taskNotificationUi.view()==task_notification::View::Inbox);
-     std::puts("PASS badge entry restricted to Home across all Agent modes and mid-press switch");return 0;
+     std::puts("PASS retired Home badge area is inert across all Agent modes");return 0;
    }
-   if(scenario=="accepted-left-badge"||scenario=="accepted-right-badge"){
-     now+=task_notification::kToastMs;handleTaskNotifications(); // hidden toast, unread badge remains
+   if(scenario=="left-underlying-touch"||scenario=="right-underlying-touch"){
+     now+=task_notification::kToastMs;handleTaskNotifications(); // hidden toast remains unread
      ++now;assert(!handleTaskNotifications());
-     auto& button=scenario=="accepted-left-badge"?M5.BtnA:M5.BtnB;
+     auto& button=scenario=="left-underlying-touch"?M5.BtnA:M5.BtnB;
      button.down=true;button.held=true;++now;
      assert(!handleTaskNotifications());underlyingButtons();
-     assert(scenario=="accepted-left-badge"?leftPressed:rightPressed);
+     assert(scenario=="left-underlying-touch"?leftPressed:rightPressed);
      button.down=false;
      touch.down=true;touch.held=true;touch.x=378;touch.y=233;++now;handleTaskNotifications();
      touch.down=false;touch.held=false;touch.up=true;++now;handleTaskNotifications();
-     touch={};++now;handleTaskNotifications(); // old implementation steals the already accepted hold here
+     touch={};++now;assert(!handleTaskNotifications()); // the retired badge area stays inert
      c.g=2;c.id=0;c.count=0;c.alert=0;++codex.value.version;++now;handleTaskNotifications();
      button.held=false;button.up=true;++now;
      const bool swallowed=handleTaskNotifications();
      if(!swallowed)underlyingButtons();
      assert(!swallowed&&!leftPressed&&!rightPressed);
-     if(scenario=="accepted-left-badge")assert((codex.keys==std::vector<int>{1,0}));
+     if(scenario=="left-underlying-touch")assert((codex.keys==std::vector<int>{1,0}));
      else assert(voiceClicks==1);
      button={};
-     // A new idle badge gesture remains reachable after the underlying input ends.
-     c.g=3;c.id=1;c.count=1;++codex.value.version;++now;assert(!handleTaskNotifications());
-     touch.down=true;touch.held=true;touch.x=378;touch.y=233;++now;assert(handleTaskNotifications());
-     touch.down=false;touch.held=false;touch.up=true;++now;assert(handleTaskNotifications());
-     assert(taskNotificationUi.view()==task_notification::View::Inbox);
-     std::puts("PASS accepted underlying button survives attempted badge open; fresh idle badge opens Inbox");return 0;
+     std::puts("PASS underlying button completes while a touch over the retired badge area stays inert");return 0;
    }
- #endif
+#endif
    if(scenario=="new-generation-touch"||scenario=="power-touch"){
      touch.down=true;touch.held=true;touch.y=320;
      if(scenario=="power-touch")powerButtonPressed=true;
@@ -193,7 +176,7 @@ Dir.mktmpdir('notification-main-','/private/tmp') do |dir|
  usb=File.join(dir,'usb-test')
  abort 'USB fixture compile failed' unless system('clang++','-std=c++17','-DCODEX_STOPWATCH_USB_MIC=1','-fsanitize=address,undefined',"-I#{root}/include",'-isystem',"#{root}/.pio/libdeps/m5stack-stopwatch/ArduinoJson/src",path,'-o',usb)
  abort 'USB notification main-loop regression failed' unless system(usb)
- (scenarios+%w[badge-workspaces accepted-left-badge accepted-right-badge]).each do |scenario|
+ (scenarios+%w[retired-badge-area-inert left-underlying-touch right-underlying-touch]).each do |scenario|
    passed=system(usb,scenario)&&passed
  end
  abort 'notification main-loop gesture regressions failed' unless passed

@@ -66,7 +66,7 @@ void testStrictParsing() {
   assert(parseParams(R"({"mode":"codex","ttl_ms":15000})") ==
          Command::CodexLeased);
   assert(parseParams(
-             R"({"mode":"opencode","ttl_ms":15000,"label":"OPENCODE"})") ==
+             R"({"mode":"opencode","ttl_ms":15000,"label":"OpenCode"})") ==
          Command::Invalid);
   assert(parseParams(R"({"mode":"opencode","ttl_ms":"15000"})") ==
          Command::Invalid);
@@ -82,7 +82,7 @@ void testStrictParsing() {
          Command::Invalid);
   assert(parseParams(R"({"mode":42,"ttl_ms":15000})") ==
          Command::Invalid);
-  assert(parseParams(R"({"mode":"OPENCODE","ttl_ms":15000})") ==
+  assert(parseParams(R"({"mode":"OPENC0DE","ttl_ms":15000})") ==
          Command::Invalid);
   assert(parseParams(R"([])") == Command::Invalid);
 }

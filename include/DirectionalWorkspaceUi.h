@@ -29,7 +29,7 @@ constexpr std::uint16_t kConnected = kCenterBorder;
 constexpr std::uint16_t kWarning = 0xFDA9;
 constexpr std::uint16_t kDanger = 0xFAED;
 
-constexpr const char* kTitle = "OPENCODE";
+constexpr const char* kTitle = "OpenCode";
 constexpr int kOutlineWidth = 5;
 
 enum class PowerOverlay : std::uint8_t {
