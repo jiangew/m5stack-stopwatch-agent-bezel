@@ -8,24 +8,44 @@ import vm from 'node:vm';
 export function loadHostShortcuts(modules) {
   const path = resolve(modules, '@deepseek-ai/dsh-client-shortcuts/lib/client.js');
   const source = readFileSync(path, 'utf8');
-  function section(start, end) {
-    const a = source.indexOf(start), b = source.indexOf(end, a);
-    if (a < 0 || b <= a || source.indexOf(start, a + start.length) !== -1) {
-      throw new Error('Unsupported inspected shortcut source structure; inspect the new host before testing.');
-    }
-    return source.slice(a, b);
+  const start = source.indexOf('const keyNames');
+  const classStart = source.indexOf('var ShortcutRegistry=class');
+  if (start < 0 || classStart < start) {
+    throw new Error('Unsupported inspected shortcut source structure; inspect the new host before testing.');
   }
-  const policy = section('const keyNames =', '//#region ../../util/crypto/lib/index.js');
-  const registry = section('var ShortcutRegistry = class', '//#region lib/types/client/dom.js');
+  // The 0.2.2-rc.5 bundle is minified: brace-balance the registry class body
+  // to find its end; the slice keeps the policy, binding helpers and registry
+  // together so they run as they do inside the host.
+  let depth = 0, j = classStart, end = -1, inString = null, escaped = false;
+  while (j < source.length) {
+    const c = source[j];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (c === '\\') escaped = true;
+      else if (c === inString) inString = null;
+    } else if (c === '"' || c === "'" || c === '`') {
+      inString = c;
+    } else if (c === '{') {
+      depth += 1;
+    } else if (c === '}') {
+      depth -= 1;
+      if (depth === 0) { end = j; break; }
+    }
+    j += 1;
+  }
+  if (end < 0) {
+    throw new Error('Unsupported inspected shortcut source structure; inspect the new host before testing.');
+  }
+  const slice = source.slice(start, end + 1);
   const store = { createSnapshotStore(initial) {
     let value = initial;
     return { getSnapshot: () => value, set: next => { value = next; }, subscribe: () => () => {} };
   } };
-  const host = vm.runInNewContext(`(() => { ${policy}\n${registry}\nreturn { ShortcutRegistry, bindingIssue, normalizeBinding }; })()`, {
+  const host = vm.runInNewContext(`(() => { ${slice}\n return { ShortcutRegistry, bindingIssue, normalizeBinding, keyNames }; })()`, {
     _deepseek_ai_dsh_client_store: store,
   }, { filename: 'inspected-host-shortcut-registry.js', timeout: 1000 });
   return {
-    ...host, source, sha256: createHash('sha256').update(source).digest('hex'),
+    ...host, source: slice, sha256: createHash('sha256').update(slice).digest('hex'),
     createRegistry(runtime, platform) {
       return new host.ShortcutRegistry(runtime, platform, {
         revision: 'contract-test', sequence: 0, document: { schemaVersion: 1, profiles: {} },

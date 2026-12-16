@@ -79,11 +79,27 @@ export function checkRegistrationContract(modules) {
     assert.equal(registry.bindings.size, 0);
     assert.doesNotThrow(dispose);
   }
-  assert.match(host.source, /if \(!gesture\.repeat\) resolution\.run\(\)/);
+  assert.match(host.source, /if ?\(!gesture\.repeat\) ?resolution\.run\(\)/);
   const workspace = readFileSync(resolve(modules, '@deepseek-ai/dsh-client-ui-workspace/lib/client.js'), 'utf8');
-  for (const marker of ['_7514NG_groupSection', 'jJkEga_sessionRow', 'jJkEga_projectRow', '"data-row-key": `overflow:${group.key}`', '"aria-selected": selected']) assert.ok(workspace.includes(marker), marker);
+  // Marker sets are host-build-specific. Both inspected builds are accepted:
+  // 0.2.0-rc.2 era (unminified) and 0.2.2-rc.5 (minified). A third unknown
+  // build matches neither form and fails closed, prompting re-inspection.
+  const workspaceMarkers = [
+    ['qa_groupSection', '_7514NG_groupSection'],
+    ['JoiKIa_sessionRow', 'jJkEga_sessionRow'],
+    ['JoiKIa_projectRow', 'jJkEga_projectRow'],
+    ['"data-row-key":`overflow:${group.key}`', '"data-row-key": `overflow:${group.key}`'],
+    ['"aria-selected":selected', '"aria-selected": selected'],
+  ];
+  for (const alternatives of workspaceMarkers) assert.ok(alternatives.some(marker => workspace.includes(marker)), alternatives.join(' | '));
   const conversation = readFileSync(resolve(modules, '@deepseek-ai/dsh-client-ui-conversation/lib/client.js'), 'utf8');
-  for (const marker of ['ST7X_W_root', '"data-conversation-tabs": ""', 'slots.entries("conversation.view")', 'ctx.configForms.developerTools.enabled.getSnapshot()']) assert.ok(conversation.includes(marker), marker);
+  const conversationMarkers = [
+    ['Byp6pW_root', 'ST7X_W_root'],
+    ['"data-conversation-tabs":``', '"data-conversation-tabs": ""'],
+    ['slots.entries(`conversation.view`)', 'slots.entries("conversation.view")'],
+    ['ctx.configForms.developerTools.enabled.getSnapshot()'],
+  ];
+  for (const alternatives of conversationMarkers) assert.ok(alternatives.some(marker => conversation.includes(marker)), alternatives.join(' | '));
   return `Real ShortcutRegistry.register contract passed (no validateDefinition exists in this host).\nHost SHA-256: ${host.sha256}\n${rows.join('\n')}\nSnapshot store stub only; no live activation/UI or OS delivery tested.`;
 }
 if (process.argv[1] && resolve(process.argv[1]) === new URL(import.meta.url).pathname) {
