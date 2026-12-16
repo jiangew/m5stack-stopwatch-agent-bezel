@@ -23,6 +23,10 @@ class Gesture {
     if (active_ || direction == touch_gesture::Direction::None) return false;
     if ((mode == workspace_mode::Mode::Home || workspace_mode::awaitingLaunch(mode)) &&
         direction != touch_gesture::Direction::Left) return false;
+    // The DSH and OpenCode desktops retired the right-swipe action; the
+    // watch no longer advertises or sends it there.
+    if (direction == touch_gesture::Direction::Right &&
+        (workspace_mode::isDeepseek(mode) || workspace_mode::isOpencode(mode))) return false;
     origin_ = {mode != workspace_mode::Mode::Codex ? Family::Dedicated : Family::Native,
                mode == workspace_mode::Mode::Home ? Workspace::Home :
                workspace_mode::isCodex(mode) ? Workspace::Codex :

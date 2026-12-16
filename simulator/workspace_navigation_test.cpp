@@ -33,12 +33,18 @@ int main() {
   {Gesture home;Event event{};assert(home.begin(Mode::Home,Direction::Left,event));
    assert(json(event)=="{\"method\":\"host.workspace_navigation\",\"params\":{\"workspace\":\"home\",\"direction\":\"left\",\"phase\":\"press\"}}");}
   for (auto mode : {Mode::Codex, Mode::Deepseek, Mode::Opencode, Mode::Hermes}) {
+    const bool rightNavigates = mode == Mode::Codex || mode == Mode::Hermes;
     for (auto direction : {Direction::Up, Direction::Down, Direction::Left,
                            Direction::Right}) {
       Gesture gesture;
       Event press{}, release{};
       assert(!gesture.end(release));
       assert(!gesture.begin(mode, Direction::None, press));
+      if (direction == Direction::Right && !rightNavigates) {
+        // The DSH and OpenCode desktops retired the right-swipe action.
+        assert(!gesture.begin(mode, direction, press));
+        continue;
+      }
       assert(gesture.begin(mode, direction, press));
       const std::string down = json(press);
       assert(!gesture.begin(Mode::Codex, Direction::Right, release));

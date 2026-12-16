@@ -117,6 +117,31 @@ fixture=<<~CPP
      std::puts("PASS underlying button completes while a touch over the retired badge area stays inert");return 0;
    }
 #endif
+   if(scenario=="toast-unified-auto-close"){
+     assert(task_notification::kToastMs==3000);
+     // Completion card: the popup closes itself at the unified 3s window.
+     std::strcpy(c.kind,"done");std::strcpy(c.state,"resolved");c.alert=1;c.decide=false;
+     c.g=2;c.id=2;c.r=2;++codex.value.version;codex.value.receivedAt=now;
+     assert(handleTaskNotifications());assert(taskNotificationUi.view()==task_notification::View::Toast);
+     now+=task_notification::kToastMs-1;assert(handleTaskNotifications());assert(taskNotificationUi.visible());
+     ++now;assert(handleTaskNotifications());assert(!taskNotificationUi.visible());
+     // Failure card: same unified window.
+     std::strcpy(c.kind,"failed");std::strcpy(c.state,"resolved");c.alert=3;c.decide=false;
+     c.g=2;c.id=3;c.r=3;++codex.value.version;codex.value.receivedAt=now;
+     assert(handleTaskNotifications());assert(taskNotificationUi.view()==task_notification::View::Toast);
+     now+=task_notification::kToastMs-1;assert(handleTaskNotifications());assert(taskNotificationUi.visible());
+     ++now;assert(handleTaskNotifications());assert(!taskNotificationUi.visible());
+     // The retired read-only BACK/OPEN footer areas dispatch nothing; a tap
+     // only pins the notice into the browsable inbox.
+     std::strcpy(c.kind,"done");std::strcpy(c.state,"resolved");c.alert=1;c.decide=false;
+     c.g=2;c.id=4;c.r=4;++codex.value.version;codex.value.receivedAt=now;
+     assert(handleTaskNotifications());assert(taskNotificationUi.view()==task_notification::View::Toast);
+     touch.down=true;touch.held=true;touch.x=318;touch.y=360;++now;assert(handleTaskNotifications());
+     touch.down=false;touch.held=false;touch.up=true;++now;assert(handleTaskNotifications());touch={};
+     assert(codex.actions.size()==1&&codex.actions[0].action==task_notification::ActionKind::Read);
+     assert(taskNotificationUi.view()==task_notification::View::Inbox);
+     std::puts("PASS toasts auto-close at 3s; read-only BACK/OPEN footer is retired");return 0;
+   }
    if(scenario=="new-generation-touch"||scenario=="power-touch"){
      touch.down=true;touch.held=true;touch.y=320;
      if(scenario=="power-touch")powerButtonPressed=true;
@@ -169,7 +194,7 @@ Dir.mktmpdir('notification-main-','/private/tmp') do |dir|
  abort 'compile failed' unless system('clang++','-std=c++17','-fsanitize=address,undefined',"-I#{root}/include",'-isystem',"#{root}/.pio/libdeps/m5stack-stopwatch/ArduinoJson/src",path,'-o',exe)
  abort 'notification main-loop regression failed' unless system(exe)
  passed=true
- scenarios=%w[right-timeout right-back right-generation new-generation-touch power-touch]
+ scenarios=%w[right-timeout right-back right-generation new-generation-touch power-touch toast-unified-auto-close]
  (scenarios+%w[no-home-badge]).each do |scenario|
    passed=system(exe,scenario)&&passed
  end

@@ -85,10 +85,6 @@ template<class Surface> void wrapped(Surface& s,const char* text,int y,unsigned 
 template<class Surface> void button(Surface& s,const char* text,int x,int y,int w,uint16_t color,float size=2){
   s.fillRoundRect(x,y,w,32,9,kPanel);s.drawRoundRect(x,y,w,32,9,color);label(s,text,x+w/2,y+16,color,size);
 }
-template<class Surface> void footerButton(Surface& s,const FooterButton& b,const char* text,uint16_t fill,uint16_t ink){
-  s.fillRoundRect(b.x,b.y,b.width,b.height,12,fill);
-  label(s,text,b.x+b.width/2,b.y+b.height/2,ink,2.f);
-}
 // Bright amber against Home's black, with deep indigo regular-weight digits.
 constexpr uint16_t kBadgeFill=workspace_palette::rgb565(0xFFC857);
 constexpr uint16_t kBadgeEdge=workspace_palette::shade565(kBadgeFill,.88f);
@@ -184,8 +180,6 @@ template<class Surface> void render(Surface& s,const Controller& ui,uint32_t now
     }else if(!reading)label(s,!std::strcmp(c.state,"unknown")?"RESULT UNKNOWN":"Review on Mac",233,301,kDim);
     button(s,"OPEN ON MAC",100,376,266,kDim,reading?2.5f:2.f);
   }else if(singleLayer){
-    footerButton(s,kReadOnlyBackButton,"BACK",0x2146,0xDF3D);
-    footerButton(s,kReadOnlyOpenButton,"OPEN",0x122B,0x873F);
     label(s,"UP/DOWN: BROWSE",233,408,kDim,1.4f);
     label(s,"LEFT: DISMISS",125,426,kDim,1.4f,middle_left);
     label(s,"RIGHT: BACK",253,426,kDim,1.4f,middle_left);
