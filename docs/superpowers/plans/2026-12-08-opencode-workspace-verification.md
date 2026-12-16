@@ -137,6 +137,42 @@ since (94 routes / 256 after a week of use).
 Follow-up needed: reclaim owner locks whose route record is gone, and evict
 expired read-only routes at capacity (never a live request), with tests.
 
+## DSH navigation plugin (regression found during this task's acceptance)
+
+The watch's DSH page stopped switching sessions (up/down/right dead) during
+OpenCode acceptance. Diagnosis, 2026-12-16: the plugin was never lost — 0.1.1
+remained installed and enabled in `~/.dsh/profiles/desktop`, commands stayed
+registered (visible in the DSH shortcut settings). The root cause was the DOM
+contract: the DeepSeek app updated to 0.2.2-rc.5 on 2026-11-18 and its UI
+rebuild changed every CSS-module hash, so `dom-adapter.js` found no frame and
+every guard returned null — a silent no-op with registration intact.
+
+Fix shipped as plugin 0.1.2 (`96fc8ff`, tooling adaptation in `99e4546`):
+eleven hashes re-derived from the 0.2.2-rc.5 lib bundles, every data-*
+attribute, role, element type and structural assumption re-verified against
+the new host, 96 tests green including the real-registry regression. Installed
+into the desktop profile with the runtime pnpm (Homebrew pnpm 10 store is
+incompatible); profile backup `.agentbezel-backup-20261216T223357Z`.
+
+Physically accepted on 2026-12-16: keyboard chords and watch swipes switch
+sessions up/down, right swipe toggles Chat/Trajectory after
+`developerTools` was re-enabled in the profile patch (it had been `false`
+since the 2026-09-30 incident cleanup; backup `cordis.patch.yml.bak-developertools-*`).
+
+Known designed limitation: when a session's right split preview is open, DSH
+collapses the sidebar (the `[role=tree]` is not rendered at all) and the
+preview renders in a visible iframe — the plugin's fail-inert guards (collapsed
+sidebar, iframe) fire and swipes no-op. Closing the preview restores gestures.
+One transient non-restore was observed and attributed to focus (DevTools) or
+the plugin's pending-acknowledgment state; switching sessions clears it. This
+is the documented safety contract, kept as-is.
+
+## Notification queue reset (2026-12-16)
+
+The durable queue (64-record bound) was reset at 21:54 together with the
+runtime directories; the queue held 1 pending record afterwards and the
+"通知事件无效或队列已满" rejections stopped (last one 21:31, before the reset).
+
 ## Open items
 
 - Whether the OpenCode completion notification reaches the watch (the
