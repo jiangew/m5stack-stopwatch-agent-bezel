@@ -195,6 +195,16 @@ Two flash-ops lessons recorded the hard way:
    (⌘Q) — it holds the vendor HID handle opened at discovery and cannot see
    the re-paired watch until relaunched.
 
+**Stable signing (2026-12-17, final fix for the permission cycle):** the
+companion app is now signed with the self-signed `CodexWatchCompanion Local`
+identity (10y cert, dedicated `codex-signing.keychain` beside the installed
+app). TCC binds to the certificate, so Accessibility/Input-Monitoring grants
+survive binary rebuilds — the recurring re-grant cycle after every flash is
+over. `package_companion.sh` signs with this identity; recovery steps live in
+`codex-signing-README.txt` beside the keychain. Accepted physically: DSH and
+OpenCode navigation restored after remove+re-add of the TCC entry (one final
+time), Codex inputs restored after the ChatGPT relaunch.
+
 Deploy artifact: `outputs/notification-3s-20261216/` (correct image
 `firmware-home-imu-96757ee.bin`, 3,327,328 bytes, `7e1285b0…`; rollback chain
 and per-region readback comparisons included; bootloader and partition table
