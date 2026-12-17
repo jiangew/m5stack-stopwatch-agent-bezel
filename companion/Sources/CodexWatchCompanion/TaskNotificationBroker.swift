@@ -121,11 +121,25 @@ final class TaskNotificationBroker {
                !next.records[i].reminded, now >= next.records[i].firstSeen + 120_000 {
                 next.records[i].reminded = true; changed = true; reminder = next.records[i].id
             }
+            // A completion notice's 3s popup is its entire lifetime: once the
+            // toast window has passed it leaves the queue, so the visible count
+            // reflects only what still needs attention. Decision records stay.
+            if !next.records[i].dismissed, next.records[i].event.kind == "done",
+               now >= next.records[i].firstSeen + 5_000 {
+                next.records[i].dismissed = true; changed = true
+            }
         }
-        if changed { do {
-            try store.save(next); snapshot = next
-            if let reminder { alerts[reminder] = 2 }
-        } catch { fresh.removeAll() } }
+        if changed {
+            // Dismissed completion notices are terminal; dropping them keeps the
+            // 64-record durable bound from filling with silent history again.
+            next.records.removeAll { $0.dismissed && $0.event.kind == "done" }
+            alerts = alerts.filter { id, _ in next.records.contains(where: { $0.id == id }) }
+            if let selected, !next.records.contains(where: { $0.id == selected }) { self.selected = nil }
+            do { try store.save(next); snapshot = next
+                if self.selected == nil { self.selected = preferredID(announcementsOnly: true) ?? preferredID() }
+                if let reminder { alerts[reminder] = 2 }
+            } catch { fresh.removeAll() }
+        }
         if !pinned, now >= presentationUntil, let next = preferredID(announcementsOnly: true) { selected = next }
     }
     func card(now: Int64) throws -> TaskNotificationCard {

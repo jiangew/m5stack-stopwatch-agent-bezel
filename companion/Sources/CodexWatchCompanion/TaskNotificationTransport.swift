@@ -39,12 +39,13 @@ final class TaskNotificationTransport: NSObject, CBCentralManagerDelegate, CBPer
         guard active, manager.state == .poweredOn else { return }
         if let found = manager.retrievePeripherals(withIdentifiers: [identifier]).first {
             peripheral = found; found.delegate = self; manager.connect(found)
-        } else { manager.scanForPeripherals(withServices: [Self.advertisedService]) }
+        } else { log("通知 BLE 未在已配对列表；扫描广播中"); manager.scanForPeripherals(withServices: [Self.advertisedService]) }
     }
     private func retry() {
         reset(); peripheral?.delegate = nil; peripheral = nil
         guard active else { return }
         reconnectTimer?.invalidate()
+        log("通知 BLE 重连排队（2s）")
         reconnectTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: false) { [weak self] _ in self?.connect() }
     }
     private func reject() {
@@ -75,7 +76,8 @@ final class TaskNotificationTransport: NSObject, CBCentralManagerDelegate, CBPer
     }
     func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
         guard active, peripheral === self.peripheral, peripheral.identifier == identifier else { return }
-        reset(); connectionChanged(); peripheral.discoverServices([Self.service])
+        reset(); connectionChanged(); log("通知 BLE 已连接；发现服务")
+        peripheral.discoverServices([Self.service])
     }
     func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) { connectionChanged(); retry() }
     func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {
@@ -84,6 +86,7 @@ final class TaskNotificationTransport: NSObject, CBCentralManagerDelegate, CBPer
     func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
         guard peripheral === self.peripheral, error == nil,
               let service = peripheral.services?.first(where: { $0.uuid == Self.service }) else { reject(); return }
+        log("通知服务已发现；发现特征")
         peripheral.discoverCharacteristics([Self.cardUUID, Self.actionUUID], for: service)
     }
     func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
@@ -91,11 +94,12 @@ final class TaskNotificationTransport: NSObject, CBCentralManagerDelegate, CBPer
               let card = service.characteristics?.first(where: { $0.uuid == Self.cardUUID }), card.properties.contains(.write),
               let action = service.characteristics?.first(where: { $0.uuid == Self.actionUUID }), action.properties.contains(.read), action.properties.contains(.notify) else { reject(); return }
         cardCharacteristic = card; actionCharacteristic = action
+        log("通知特征已发现；订阅动作通知")
         peripheral.setNotifyValue(true, for: action)
     }
     func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic, error: Error?) {
         guard peripheral === self.peripheral, characteristic === actionCharacteristic, error == nil, characteristic.isNotifying else { reject(); return }
-        ready = true
+        ready = true; log("通知 BLE 就绪")
         // Do not read stored action value on reconnect. Notifications must carry current g.
     }
     func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?) {
