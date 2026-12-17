@@ -27,6 +27,10 @@ cp "$binary" "$output/Contents/MacOS/codex-watch-companion"
 chmod 755 "$output/Contents/MacOS/codex-watch-companion"
 /usr/libexec/PlistBuddy -c "Add :AgentBezelSourceCommit string $commit" "$output/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Add :AgentBezelBuildTimestamp string $timestamp" "$output/Contents/Info.plist"
-codesign --force --sign - --identifier io.github.codex-micro-stopwatch.companion "$output"
+; Sign with the stable local identity ("CodexWatchCompanion Local", self-signed
+; 10-year code-signing cert in the codex-signing keychain). TCC binds to the
+; certificate, so Accessibility/Input-Monitoring grants survive binary swaps.
+; Rebuild the identity per docs/COMPANION_PROTOCOL.md if it is ever lost.
+codesign --force --sign "CodexWatchCompanion Local" --identifier io.github.codex-micro-stopwatch.companion "$output"
 codesign --verify --strict "$output"
 echo "Candidate verified: source=$commit built=$timestamp"
