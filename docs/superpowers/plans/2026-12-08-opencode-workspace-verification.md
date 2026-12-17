@@ -167,6 +167,39 @@ One transient non-restore was observed and attributed to focus (DevTools) or
 the plugin's pending-acknowledgment state; switching sessions clears it. This
 is the documented safety contract, kept as-is.
 
+## Notification auto-close and right-swipe retirement (2026-12-17 flash)
+
+User-directed firmware changes, accepted physically on 2026-12-17:
+- All notification popups auto-close after 3s (`kToastMs` 5000→3000); the
+  read-only BACK/OPEN footer buttons and their press-target plumbing were
+  removed — a tap only pins the notice into the browsable inbox, and approval
+  decisions still flow through badge → inbox → detail inside the lease.
+- The DSH and OpenCode desktops no longer send right-swipe navigation; the
+  watch rejects the gesture before it reaches the host. Hermes/Codex unchanged.
+
+Two flash-ops lessons recorded the hard way:
+1. **The daily-driver image is the `m5stack-stopwatch-home-imu` env in
+   `usb-mic/platformio.ini`, not the main `platformio.ini`.** The main env
+   (`m5stack-stopwatch`, arduino core 2.0.17) builds without
+   `CODEX_STOPWATCH_USB_MIC`, which gates the entire directional workspace and
+   swipe navigation — flashing it silently strips four-screen page switching
+   and DSH/OpenCode gestures while boot and BLE still look healthy. The
+   home-imu env uses pioarduino 55.03.311 (core 3.3.11, Bluedroid variant,
+   isolated `.pio-core`), which is also why its USB-mic-class image has **no
+   CDC serial console**: verify via BLE probe + UAC/HID, not `serial_probe.py`.
+2. **After a reflash (or any BLE identity hiccup), macOS GATT caches go
+   stale**: notify subscription fails with ATT "The handle is invalid" even
+   though connect/discover succeed. A Companion restart cannot fix it. The
+   fix is System Settings → Bluetooth → forget the watch device, then restart
+   the watch to re-pair; **ChatGPT Desktop then also needs a full restart**
+   (⌘Q) — it holds the vendor HID handle opened at discovery and cannot see
+   the re-paired watch until relaunched.
+
+Deploy artifact: `outputs/notification-3s-20261216/` (correct image
+`firmware-home-imu-96757ee.bin`, 3,327,328 bytes, `7e1285b0…`; rollback chain
+and per-region readback comparisons included; bootloader and partition table
+byte-identical, NVS differences are runtime-only).
+
 ## Notification queue reset (2026-12-16)
 
 The durable queue (64-record bound) was reset at 21:54 together with the
